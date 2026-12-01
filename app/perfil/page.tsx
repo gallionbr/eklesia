@@ -112,7 +112,7 @@ export default function Perfil() {
             <b style={{ display: "block" }}>Minha escala</b>
             <span className="muted peq" style={{ display: "block" }}>{funcoes.map((f) => NOME_EQUIPE[f.funcao] + (f.detalhe ? ` · ${f.detalhe}` : "")).join("  |  ")}</span>
             {proxima
-              ? <span className="peq" style={{ display: "block", marginTop: 4 }}>Próxima: <b>{NOME_FUNCAO[proxima.funcao]}</b> · {proxima.culto}, <span style={{ textTransform: "capitalize" }}>{diaCurto(proxima.inicio)}</span> às {hora(proxima.inicio)}
+              ? <span className="peq" style={{ display: "block", marginTop: 4 }}>Próxima: <b>{NOME_FUNCAO[proxima.funcao]}</b> · {proxima.culto}, {diaCurto(proxima.inicio)} às {hora(proxima.inicio)}
                   {proxima.status === "escalado" && <span className="selo amarelo" style={{ marginLeft: 6 }}>confirmar</span>}</span>
               : <span className="peq muted" style={{ display: "block", marginTop: 4 }}>Nenhuma escala marcada ainda</span>}
           </span>

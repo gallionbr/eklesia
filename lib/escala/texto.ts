@@ -13,6 +13,8 @@ export const STATUS_ESCALA: Record<string, { rotulo: string; cor: string }> = {
   nao_posso: { rotulo: "não pode", cor: "vermelho" },
 };
 const TZ = "America/Fortaleza";
+/** Só a primeira letra maiúscula ("Domingo, 6 de dezembro"). */
+export const maiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 export const diaCurto = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: TZ }).replace(".", "");
 export const diaLongo = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: TZ });
 export const hora = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: TZ });

@@ -24,7 +24,7 @@ export default function ProximaEscala() {
       <CalendarCheck size={28} style={{ color: "var(--primaria)", flexShrink: 0 }} />
       <span className="cresce">
         <b className="peq" style={{ display: "block" }}>Você está na escala · {NOME_FUNCAO[e.funcao]}</b>
-        <span className="peq">{e.culto} · <span style={{ textTransform: "capitalize" }}>{diaCurto(e.inicio)}</span> às {hora(e.inicio)}</span>
+        <span className="peq">{e.culto} · {diaCurto(e.inicio)} às {hora(e.inicio)}</span>
         {e.status === "escalado" && <span className={`selo ${st.cor}`} style={{ marginTop: 4 }}>Toque para confirmar</span>}
       </span>
       <ChevronRight size={18} />

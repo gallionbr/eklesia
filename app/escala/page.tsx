@@ -9,7 +9,10 @@ import { useAuth } from "@/lib/auth";
 import Avatar from "@/components/Avatar";
 import { Carregando, Topo, Vazio, toast } from "@/components/ui";
 import { ativarNotificacoes, estadoNotificacoes, type EstadoNotif } from "@/lib/escala/notificacoes";
-import { FUNCOES, NOME_EQUIPE, NOME_FUNCAO, STATUS_ESCALA, diaCurto, diaLongo, hora, ics, type Funcao } from "@/lib/escala/texto";
+import { FUNCOES, NOME_EQUIPE, NOME_FUNCAO, STATUS_ESCALA, diaCurto, diaLongo, hora, ics, maiuscula, type Funcao } from "@/lib/escala/texto";
+
+// "Pr. André Lima" → "Pr. André"; "Ana Ribeiro" → "Ana".
+const primeiroNome = (n: string) => { const p = n.trim().split(/\s+/); return /\.$/.test(p[0]) && p[1] ? `${p[0]} ${p[1]}` : p[0]; };
 
 interface Linha { id: string; inicio: string; culto: string; funcao: Funcao; user_id: string; tema: string | null; status: string; resposta: string | null; nome: string; avatar_url: string | null; detalhe: string | null }
 
@@ -116,10 +119,10 @@ export default function MinhaEscala() {
                       </div>
                       <div>
                         <b style={{ fontSize: 17 }}>{l.culto}</b>
-                        <p style={{ textTransform: "capitalize" }}>{diaLongo(l.inicio)} · {hora(l.inicio)}</p>
+                        <p>{maiuscula(diaLongo(l.inicio))} · {hora(l.inicio)}</p>
                         {l.tema && <p className="muted peq">Tema: {l.tema}</p>}
                       </div>
-                      {juntos.length > 0 && <p className="muted peq">Com você: {juntos.map((x) => `${x.nome.split(" ")[0]} (${NOME_FUNCAO[x.funcao]})`).join(", ")}</p>}
+                      {juntos.length > 0 && <p className="muted peq">Com você: {juntos.map((x) => `${primeiroNome(x.nome)} (${NOME_FUNCAO[x.funcao]})`).join(", ")}</p>}
                       <div className="linha" style={{ gap: 6, flexWrap: "wrap" }}>
                         {l.status !== "confirmado" && <button className="btn peq" onClick={() => responder(l, "confirmado")}><Check size={16} />Confirmar</button>}
                         {l.status !== "nao_posso" && <button className="btn sec peq" onClick={() => responder(l, "nao_posso")}><X size={16} />Não posso</button>}
