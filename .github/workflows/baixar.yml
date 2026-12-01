@@ -1,0 +1,15 @@
+name: baixar-narracao
+on: { push: { branches: [tmp-narracao] } }
+permissions: { contents: write }
+jobs:
+  baixar:
+    if: "!contains(github.event.head_commit.message, '[audio]')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p audio
+          while read n u; do curl -sSf -o audio/$n.wav "$u"; done < urls.txt
+          ls -la audio
+          git config user.name bot; git config user.email bot@users.noreply.github.com
+          git add audio && git commit -m "[audio] narracao" && git push
