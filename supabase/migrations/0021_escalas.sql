@@ -46,10 +46,10 @@ alter table equipe_escala enable row level security;
 alter table escalas enable row level security;
 alter table push_inscricoes enable row level security;
 
-create policy equipe_ver on equipe_escala for select to authenticated using (privado.na_equipe() or is_admin());
-create policy equipe_admin on equipe_escala for all to authenticated using (is_admin()) with check (is_admin());
-create policy escalas_ver on escalas for select to authenticated using (user_id = auth.uid() or privado.na_equipe() or is_admin());
-create policy escalas_admin on escalas for all to authenticated using (is_admin()) with check (is_admin());
+create policy equipe_ver on equipe_escala for select to authenticated using (privado.na_equipe() or privado.is_admin());
+create policy equipe_admin on equipe_escala for all to authenticated using (privado.is_admin()) with check (privado.is_admin());
+create policy escalas_ver on escalas for select to authenticated using (user_id = auth.uid() or privado.na_equipe() or privado.is_admin());
+create policy escalas_admin on escalas for all to authenticated using (privado.is_admin()) with check (privado.is_admin());
 create policy push_proprio on push_inscricoes for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 
 -- Escala com nomes e fotos, para a equipe e a administração.
@@ -60,7 +60,7 @@ language sql stable security definer set search_path = public as $$
   select e.id, e.inicio, e.culto, e.funcao, e.user_id, e.tema, e.status, e.resposta, p.nome, p.avatar_url, q.detalhe
   from escalas e join profiles p on p.id = e.user_id
   left join equipe_escala q on q.user_id = e.user_id and q.funcao = e.funcao
-  where e.inicio >= de and e.inicio < ate and (privado.na_equipe() or is_admin() or e.user_id = auth.uid())
+  where e.inicio >= de and e.inicio < ate and (privado.na_equipe() or privado.is_admin() or e.user_id = auth.uid())
   order by e.inicio, array_position(array['palavra','louvor','musico'], e.funcao), p.nome;
 $$;
 grant execute on function public.escala_periodo(timestamptz, timestamptz) to authenticated;
