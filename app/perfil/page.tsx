@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Menu, Grid3x3, CalendarCheck, HandHeart, Pencil, ShieldCheck, KeyRound, Shield, LogOut, Camera, CheckCircle2 } from "lucide-react";
+import { Menu, Grid3x3, CalendarCheck, CalendarDays, ChevronRight, HandHeart, Pencil, ShieldCheck, KeyRound, Shield, LogOut, Camera, CheckCircle2 } from "lucide-react";
 import { sb, msgErro } from "@/lib/supabase";
+import { FUNCOES, NOME_EQUIPE, NOME_FUNCAO, diaCurto, hora, type Funcao } from "@/lib/escala/texto";
 import { useAuth } from "@/lib/auth";
 import { apagarArquivos, enviarMidia } from "@/lib/midia";
 import { dataHora, relativo } from "@/lib/format";
@@ -21,8 +22,20 @@ export default function Perfil() {
   const [pedidos, setPedidos] = useState<Pedido[] | null>(null);
   const [celula, setCelula] = useState("");
   const [menu, setMenu] = useState(false);
-  const [naEquipe, setNaEquipe] = useState(false);
-  useEffect(() => { sb().rpc("minhas_funcoes").then(({ data }) => setNaEquipe(!!(data as unknown[] | null)?.length)); }, []);
+  // Áreas de escala da pessoa (o admin habilita em Painel → Escalas → + Pessoa) e a próxima escala dela.
+  const [funcoes, setFuncoes] = useState<{ funcao: Funcao; detalhe: string | null }[]>([]);
+  const [proxima, setProxima] = useState<{ inicio: string; culto: string; funcao: Funcao; status: string } | null>(null);
+  useEffect(() => {
+    sb().rpc("minhas_funcoes").then(({ data }) => setFuncoes(((data || []) as { funcao: Funcao; detalhe: string | null }[])
+      .sort((a, b) => FUNCOES.indexOf(a.funcao) - FUNCOES.indexOf(b.funcao))));
+  }, []);
+  useEffect(() => {
+    if (!perfil?.id) return;
+    sb().from("escalas").select("inicio, culto, funcao, status").eq("user_id", perfil.id)
+      .gte("inicio", new Date(Date.now() - 3 * 3600e3).toISOString()).neq("status", "nao_posso").order("inicio").limit(1)
+      .then(({ data }) => setProxima(((data || []) as NonNullable<typeof proxima>[])[0] || null));
+  }, [perfil?.id]);  // eslint-disable-line react-hooks/exhaustive-deps
+  const naEquipe = funcoes.length > 0;
   const [enviando, setEnviando] = useState(false);
   const foto = useRef<HTMLInputElement>(null);
 
@@ -90,8 +103,22 @@ export default function Perfil() {
       <div className="perfil-botoes">
         <Link href="/perfil/editar" className="btn sec">Editar perfil</Link>
         <Link href="/celulas" className="btn sec">{celula ? "Meu PG" : "Encontrar um PG"}</Link>
-        {naEquipe && <Link href="/escala" className="btn sec">Minha escala</Link>}
       </div>
+
+      {naEquipe && (
+        <Link href="/escala" className="card linha" style={{ gap: 12, margin: "4px 16px 14px", textDecoration: "none", color: "inherit", borderColor: "var(--primaria)" }}>
+          <CalendarDays size={30} style={{ color: "var(--primaria)", flexShrink: 0 }} />
+          <span className="cresce">
+            <b style={{ display: "block" }}>Minha escala</b>
+            <span className="muted peq" style={{ display: "block" }}>{funcoes.map((f) => NOME_EQUIPE[f.funcao] + (f.detalhe ? ` · ${f.detalhe}` : "")).join("  |  ")}</span>
+            {proxima
+              ? <span className="peq" style={{ display: "block", marginTop: 4 }}>Próxima: <b>{NOME_FUNCAO[proxima.funcao]}</b> · {proxima.culto}, <span style={{ textTransform: "capitalize" }}>{diaCurto(proxima.inicio)}</span> às {hora(proxima.inicio)}
+                  {proxima.status === "escalado" && <span className="selo amarelo" style={{ marginLeft: 6 }}>confirmar</span>}</span>
+              : <span className="peq muted" style={{ display: "block", marginTop: 4 }}>Nenhuma escala marcada ainda</span>}
+          </span>
+          <ChevronRight size={18} />
+        </Link>
+      )}
 
       <div className="abas-perfil" style={{ gridTemplateColumns: `repeat(${abas.length}, 1fr)` }}>
         {abas.map(({ k, Icone, r }) => (
