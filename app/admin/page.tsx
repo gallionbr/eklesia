@@ -12,16 +12,22 @@ import { gerarPix } from "@/lib/pix";
 import { baixarCSV } from "@/lib/planilha";
 import Crud from "@/components/admin/Crud";
 import DizimoAdmin from "@/components/admin/Dizimo";
+import EscalasAdmin from "@/components/admin/Escalas";
 import { ITENS_MENU, type ChaveMenu } from "@/components/MenuCards";
 import { apagarArquivos, enviarMidia } from "@/lib/midia";
 import { Carregando, Campo, Folha, Topo, Vazio, toast } from "@/components/ui";
 
-const ABAS = ["Resumo", "Doações", "Avisos", "Agenda", "Devocionais", "PGs", "Membros", "Oração", "Igreja"] as const;
+const ABAS = ["Resumo", "Doações", "Escalas", "Avisos", "Agenda", "Devocionais", "PGs", "Membros", "Oração", "Igreja"] as const;
 type Aba = (typeof ABAS)[number];
 
 export default function Admin() {
   const { isAdmin, veFinanceiro, carregando } = useAuth();
   const [aba, setAba] = useState<Aba>("Resumo");
+  // ?aba=Escalas (link das notificações)
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("aba");
+    if (q && (ABAS as readonly string[]).includes(q)) setAba(q as Aba);
+  }, []);
 
   if (carregando) return <Carregando />;
   // Tesoureiro: só a parte financeira, sem as demais abas do painel.
@@ -50,6 +56,7 @@ export default function Admin() {
       </div>
       {aba === "Resumo" && <Resumo ir={setAba} />}
       {aba === "Doações" && <DizimoAdmin gerenciarQr />}
+      {aba === "Escalas" && <EscalasAdmin />}
       {aba === "Avisos" && <Avisos />}
       {aba === "Agenda" && <Agenda />}
       {aba === "Devocionais" && <Devocionais />}

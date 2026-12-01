@@ -21,6 +21,8 @@ export default function Perfil() {
   const [pedidos, setPedidos] = useState<Pedido[] | null>(null);
   const [celula, setCelula] = useState("");
   const [menu, setMenu] = useState(false);
+  const [naEquipe, setNaEquipe] = useState(false);
+  useEffect(() => { sb().rpc("minhas_funcoes").then(({ data }) => setNaEquipe(!!(data as unknown[] | null)?.length)); }, []);
   const [enviando, setEnviando] = useState(false);
   const foto = useRef<HTMLInputElement>(null);
 
@@ -88,6 +90,7 @@ export default function Perfil() {
       <div className="perfil-botoes">
         <Link href="/perfil/editar" className="btn sec">Editar perfil</Link>
         <Link href="/celulas" className="btn sec">{celula ? "Meu PG" : "Encontrar um PG"}</Link>
+        {naEquipe && <Link href="/escala" className="btn sec">Minha escala</Link>}
       </div>
 
       <div className="abas-perfil" style={{ gridTemplateColumns: `repeat(${abas.length}, 1fr)` }}>
@@ -128,6 +131,7 @@ export default function Perfil() {
       <Folha aberta={menu} fechar={() => setMenu(false)} titulo="Menu">
         <div className="menu-acoes">
           <Link href="/perfil/editar" onClick={() => setMenu(false)}><Pencil size={20} />Editar perfil</Link>
+          {(naEquipe || isAdmin) && <Link href="/escala" onClick={() => setMenu(false)}><CalendarCheck size={20} />Minha escala</Link>}
           {veFinanceiro && <Link href="/admin" onClick={() => setMenu(false)}><ShieldCheck size={20} />{isAdmin ? "Painel administrativo" : "Painel da tesouraria"}</Link>}
           <Link href="/perfil/editar?senha=1" onClick={() => setMenu(false)}><KeyRound size={20} />Alterar senha</Link>
           <Link href="/privacidade" onClick={() => setMenu(false)}><Shield size={20} />Privacidade</Link>

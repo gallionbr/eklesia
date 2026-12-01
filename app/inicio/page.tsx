@@ -13,6 +13,7 @@ import BarraTopo from "@/components/BarraTopo";
 import ComoChegar from "@/components/ComoChegar";
 import HeroCarrossel from "@/components/HeroCarrossel";
 import Aniversariantes from "@/components/Aniversariantes";
+import ProximaEscala from "@/components/ProximaEscala";
 
 const dia = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", timeZone: "America/Fortaleza" });
 const mes = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { month: "short", timeZone: "America/Fortaleza" }).replace(".", "");
@@ -57,6 +58,8 @@ export default function Inicio() {
 
       <HeroCarrossel videos={yt?.videos || []} aoVivo={yt?.aoVivo || (config?.ao_vivo ? "url" : null)}
         reserva={config?.slogan || "Bem-vindo à Eklésia"} capa={config?.capas?.igreja} />
+
+      <ProximaEscala />
 
       {eventos.length > 0 && (
         <Faixa titulo="Esta semana" href="/agenda">

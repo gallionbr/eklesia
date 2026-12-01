@@ -1,5 +1,5 @@
 // Service worker simples: cache do "casco" do app para abrir offline.
-const CACHE = "eklesia-v1";
+const CACHE = "eklesia-v2";
 const CASCO = ["/", "/inicio", "/manifest.webmanifest", "/logo.svg", "/icones/192.png"];
 
 self.addEventListener("install", (e) => {
@@ -30,4 +30,23 @@ self.addEventListener("fetch", (e) => {
       }))
     );
   }
+});
+
+// Notificações (escalas e avisos).
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data && e.data.text() }; }
+  e.waitUntil(self.registration.showNotification(d.title || "Eklésia", {
+    body: d.body || "", tag: d.tag, renotify: !!d.tag,
+    icon: "/icones/192.png", badge: "/icones/192.png", data: { url: d.url || "/escala" },
+  }));
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const alvo = new URL((e.notification.data && e.notification.data.url) || "/escala", self.location.origin).href;
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((abertas) => {
+    for (const c of abertas) if ("focus" in c) { c.navigate(alvo); return c.focus(); }
+    return self.clients.openWindow(alvo);
+  }));
 });
