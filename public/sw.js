@@ -1,5 +1,5 @@
 // Service worker simples: cache do "casco" do app para abrir offline.
-const CACHE = "eklesia-v2";
+const CACHE = "eklesia-v3";
 const CASCO = ["/", "/inicio", "/manifest.webmanifest", "/logo.svg", "/icones/192.png"];
 
 self.addEventListener("install", (e) => {
@@ -17,6 +17,7 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return; // Supabase e Bíblia sempre pela rede
+  if (url.pathname.startsWith("/api/")) return;   // API (ex.: arquivo de calendário) direto, sem passar pelo service worker
   if (req.mode === "navigate") {
     e.respondWith(fetch(req).catch(() => caches.match(req).then((r) => r || caches.match("/inicio"))));
     return;

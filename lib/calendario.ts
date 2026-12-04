@@ -16,7 +16,8 @@ export function linkIcs(c: Compromisso) {
   const p = new URLSearchParams({ uid: c.uid, t: c.titulo, i: c.inicio, f: fimDe(c) });
   if (c.local) p.set("l", c.local);
   if (c.descricao) p.set("d", c.descricao.slice(0, 600));
-  return `/api/ics?${p}`;
+  const nome = c.uid.replace(/[^\w-]/g, "").slice(0, 60) || "evento";
+  return `/api/ics/${nome}.ics?${p}`;
 }
 
 export function linkAndroid(c: Compromisso, pacote?: string) {

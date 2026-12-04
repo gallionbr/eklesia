@@ -5,8 +5,6 @@
 import { CalendarPlus } from "lucide-react";
 import { linkAndroid, linkGoogle, linkIcs, plataforma, type Compromisso } from "@/lib/calendario";
 
-const standalone = () => typeof window !== "undefined" && (window.matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true);
-
 export default function AdicionarAgenda({ c, pequeno }: { c: Compromisso; pequeno?: boolean; bloco?: boolean }) {
   const cls = `btn sec${pequeno ? " peq" : ""}`;
   // No modo pequeno (listas), sem ícone e fonte menor para caber lado a lado num celular.
@@ -16,9 +14,8 @@ export default function AdicionarAgenda({ c, pequeno }: { c: Compromisso; pequen
     else window.open(linkGoogle(c), "_blank", "noopener");
   }
   function apple() {
-    // No app instalado, abre no Safari (que mostra "Adicionar ao Calendário"); no navegador, na própria aba.
-    if (standalone()) window.open(linkIcs(c), "_blank");
-    else window.location.href = linkIcs(c);
+    // Navegação na própria janela: o iOS mostra a folha "Adicionar ao Calendário" sem sair do app.
+    window.location.assign(linkIcs(c));
   }
   return (
     // Sempre lado a lado, ocupando a linha toda.
