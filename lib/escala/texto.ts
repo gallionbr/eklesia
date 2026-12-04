@@ -26,19 +26,3 @@ export const paraISO = (data: string, hhmm: string) => new Date(`${data}T${hhmm}
 export function textoAviso(funcao: Funcao, culto: string, inicio: string, tema?: string | null) {
   return `Você foi escalado(a) para ${VERBO_FUNCAO[funcao]} no ${culto}, ${diaLongo(inicio)} às ${hora(inicio)}.${tema ? ` Tema: ${tema}.` : ""} Toque para confirmar.`;
 }
-
-/** Arquivo de calendário (.ics) de um compromisso da escala. */
-export function ics(e: { id: string; inicio: string; culto: string; funcao: Funcao; tema?: string | null }, local?: string) {
-  const f = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-  const ini = new Date(e.inicio), fim = new Date(ini.getTime() + 2 * 3600e3);
-  const esc = (s: string) => s.replace(/([,;\\])/g, "\\$1").replace(/\n/g, "\\n");
-  return [
-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Eklesia//Escala//PT", "BEGIN:VEVENT",
-    `UID:escala-${e.id}@eklesia.international`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(ini)}`, `DTEND:${f(fim)}`,
-    `SUMMARY:${esc(`${NOME_FUNCAO[e.funcao]} — ${e.culto}`)}`,
-    ...(e.tema ? [`DESCRIPTION:${esc(`Tema: ${e.tema}`)}`] : []),
-    ...(local ? [`LOCATION:${esc(local)}`] : []),
-    "BEGIN:VALARM", "TRIGGER:-PT3H", "ACTION:DISPLAY", `DESCRIPTION:${esc(e.culto)}`, "END:VALARM",
-    "END:VEVENT", "END:VCALENDAR",
-  ].join("\r\n");
-}

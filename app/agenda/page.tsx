@@ -1,18 +1,12 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { MapPin, Clock, Users, CalendarPlus } from "lucide-react";
+import { MapPin, Clock, Users } from "lucide-react";
+import AdicionarAgenda from "@/components/AdicionarAgenda";
 import { sb, msgErro } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import type { Evento } from "@/lib/types";
 import { diaMes, diaSemana, hora } from "@/lib/format";
 import { Carregando, Topo, Vazio, toast } from "@/components/ui";
-
-function linkCalendario(e: Evento) {
-  const f = (iso: string) => iso.replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-  const fim = e.fim || new Date(new Date(e.inicio).getTime() + 2 * 3600e3).toISOString();
-  const p = new URLSearchParams({ action: "TEMPLATE", text: e.titulo, dates: `${f(e.inicio)}/${f(fim)}`, details: e.descricao || "", location: e.local || "" });
-  return `https://calendar.google.com/calendar/render?${p}`;
-}
 
 export default function Agenda() {
   const { session } = useAuth();
@@ -110,7 +104,7 @@ export default function Agenda() {
                         {inscrito ? "Cancelar inscrição" : restam === 0 ? "Vagas esgotadas" : "Quero participar"}
                       </button>
                     ))}
-                    <a className="btn peq sec" href={linkCalendario(e)} target="_blank" rel="noreferrer"><CalendarPlus size={16} />Agenda</a>
+                    <AdicionarAgenda c={{ uid: `evento-${e.id}`, titulo: e.titulo, inicio: e.inicio, fim: e.fim, local: e.local, descricao: e.descricao }} rotulo="Agenda" className="btn peq sec" />
                     {e.inscricao_aberta && (
                       <span className="muted peq linha" style={{ gap: 4, marginLeft: "auto" }}>
                         <Users size={14} />{total}{e.vagas != null ? `/${e.vagas}` : ""} inscritos

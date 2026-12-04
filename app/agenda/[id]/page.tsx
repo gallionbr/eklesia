@@ -2,7 +2,7 @@
 // Página do evento: banner 4:5, informações e inscrição (gratuita ou paga pelo app).
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { CalendarPlus, ChevronLeft, Clock, MapPin, Users, Ticket } from "lucide-react";
+import { ChevronLeft, Clock, MapPin, Users, Ticket } from "lucide-react";
 import { sb, msgErro } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import type { Evento } from "@/lib/types";
@@ -10,16 +10,10 @@ import { diaSemana, hora } from "@/lib/format";
 import { nomeConta, COR_REDE } from "@/lib/contas";
 import { Carregando, Vazio, toast } from "@/components/ui";
 import Pagamento from "@/components/Pagamento";
+import AdicionarAgenda, { OutrasAgendas } from "@/components/AdicionarAgenda";
 
 const reais = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const dataLonga = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { day: "numeric", month: "long", timeZone: "America/Fortaleza" });
-
-function linkCalendario(e: Evento) {
-  const f = (iso: string) => iso.replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-  const fim = e.fim || new Date(new Date(e.inicio).getTime() + 2 * 3600e3).toISOString();
-  const p = new URLSearchParams({ action: "TEMPLATE", text: e.titulo, dates: `${f(e.inicio)}/${f(fim)}`, details: e.descricao || "", location: e.local || "" });
-  return `https://calendar.google.com/calendar/render?${p}`;
-}
 
 export default function EventoPagina() {
   const { id } = useParams<{ id: string }>();
@@ -96,7 +90,9 @@ export default function EventoPagina() {
 
       {e.descricao && <section className="secao"><h2>Sobre o evento</h2><p className="pg-sobre quebra">{e.descricao}</p></section>}
 
-      <a className="btn sec bloco" href={linkCalendario(e)} target="_blank" rel="noreferrer"><CalendarPlus size={16} />Adicionar à minha agenda</a>
+      <AdicionarAgenda c={{ uid: `evento-${e.id}`, titulo: e.titulo, inicio: e.inicio, fim: e.fim, local: e.local, descricao: e.descricao }}
+        rotulo="Adicionar à minha agenda" className="btn sec bloco" />
+      <p style={{ textAlign: "center", marginTop: -4 }}><OutrasAgendas c={{ uid: `evento-${e.id}`, titulo: e.titulo, inicio: e.inicio, fim: e.fim, local: e.local, descricao: e.descricao }} /></p>
 
       {e.inscricao_aberta && !passou && (
         <div className="pg-acao">

@@ -3,13 +3,14 @@
 // (Pastores e líderes, Ministros de louvor, Músicos — pode ser mais de uma).
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Bell, BellRing, CalendarPlus, Check, X } from "lucide-react";
+import { Bell, BellRing, Check, X } from "lucide-react";
+import AdicionarAgenda from "@/components/AdicionarAgenda";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import Avatar from "@/components/Avatar";
 import { Carregando, Topo, Vazio, toast } from "@/components/ui";
 import { ativarNotificacoes, estadoNotificacoes, type EstadoNotif } from "@/lib/escala/notificacoes";
-import { FUNCOES, NOME_EQUIPE, NOME_FUNCAO, STATUS_ESCALA, diaCurto, diaLongo, hora, ics, maiuscula, type Funcao } from "@/lib/escala/texto";
+import { FUNCOES, NOME_EQUIPE, NOME_FUNCAO, STATUS_ESCALA, diaCurto, diaLongo, hora, maiuscula, type Funcao } from "@/lib/escala/texto";
 
 // "Pr. André Lima" → "Pr. André"; "Ana Ribeiro" → "Ana".
 const primeiroNome = (n: string) => { const p = n.trim().split(/\s+/); return /\.$/.test(p[0]) && p[1] ? `${p[0]} ${p[1]}` : p[0]; };
@@ -67,13 +68,6 @@ export default function MinhaEscala() {
     carregar();
   }
 
-  function calendario(l: Linha) {
-    const blob = new Blob([ics(l, config?.endereco || undefined)], { type: "text/calendar;charset=utf-8" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = `escala-${l.inicio.slice(0, 10)}.ics`; a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  }
-
   if (carregando) return <Carregando />;
   if (!user) return (
     <main className="pagina"><Topo titulo="Minha escala" voltar />
@@ -126,7 +120,7 @@ export default function MinhaEscala() {
                       <div className="linha" style={{ gap: 6, flexWrap: "wrap" }}>
                         {l.status !== "confirmado" && <button className="btn peq" onClick={() => responder(l, "confirmado")}><Check size={16} />Confirmar</button>}
                         {l.status !== "nao_posso" && <button className="btn sec peq" onClick={() => responder(l, "nao_posso")}><X size={16} />Não posso</button>}
-                        <button className="btn sec peq" onClick={() => calendario(l)}><CalendarPlus size={16} />Calendário</button>
+                        <AdicionarAgenda rotulo="Calendário" className="btn sec peq" c={{ uid: `escala-${l.id}`, titulo: `${NOME_FUNCAO[l.funcao]} — ${l.culto}`, inicio: l.inicio, local: config?.endereco, descricao: l.tema ? `Tema: ${l.tema}` : null }} />
                       </div>
                     </article>
                   );
