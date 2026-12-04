@@ -120,7 +120,7 @@ export default function MinhaEscala() {
                       <div className="linha" style={{ gap: 6, flexWrap: "wrap" }}>
                         {l.status !== "confirmado" && <button className="btn peq" onClick={() => responder(l, "confirmado")}><Check size={16} />Confirmar</button>}
                         {l.status !== "nao_posso" && <button className="btn sec peq" onClick={() => responder(l, "nao_posso")}><X size={16} />Não posso</button>}
-                        <AdicionarAgenda rotulo="Calendário" className="btn sec peq" c={{ uid: `escala-${l.id}`, titulo: `${NOME_FUNCAO[l.funcao]} — ${l.culto}`, inicio: l.inicio, local: config?.endereco, descricao: l.tema ? `Tema: ${l.tema}` : null }} />
+                        <AdicionarAgenda pequeno c={{ uid: `escala-${l.id}`, titulo: `${NOME_FUNCAO[l.funcao]} — ${l.culto}`, inicio: l.inicio, local: config?.endereco, descricao: l.tema ? `Tema: ${l.tema}` : null }} />
                       </div>
                     </article>
                   );

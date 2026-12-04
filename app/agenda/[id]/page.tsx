@@ -10,7 +10,7 @@ import { diaSemana, hora } from "@/lib/format";
 import { nomeConta, COR_REDE } from "@/lib/contas";
 import { Carregando, Vazio, toast } from "@/components/ui";
 import Pagamento from "@/components/Pagamento";
-import AdicionarAgenda, { OutrasAgendas } from "@/components/AdicionarAgenda";
+import AdicionarAgenda from "@/components/AdicionarAgenda";
 
 const reais = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const dataLonga = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { day: "numeric", month: "long", timeZone: "America/Fortaleza" });
@@ -90,9 +90,7 @@ export default function EventoPagina() {
 
       {e.descricao && <section className="secao"><h2>Sobre o evento</h2><p className="pg-sobre quebra">{e.descricao}</p></section>}
 
-      <AdicionarAgenda c={{ uid: `evento-${e.id}`, titulo: e.titulo, inicio: e.inicio, fim: e.fim, local: e.local, descricao: e.descricao }}
-        rotulo="Adicionar à minha agenda" className="btn sec bloco" />
-      <p style={{ textAlign: "center", marginTop: -4 }}><OutrasAgendas c={{ uid: `evento-${e.id}`, titulo: e.titulo, inicio: e.inicio, fim: e.fim, local: e.local, descricao: e.descricao }} /></p>
+      <AdicionarAgenda bloco c={{ uid: `evento-${e.id}`, titulo: e.titulo, inicio: e.inicio, fim: e.fim, local: e.local, descricao: e.descricao }} />
 
       {e.inscricao_aberta && !passou && (
         <div className="pg-acao">

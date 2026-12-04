@@ -1,60 +1,30 @@
 "use client";
-// Botão "Adicionar à agenda": no iPhone abre o Calendário, no Android o app de agenda.
-// Em outros aparelhos (ou em "Outras opções"), mostra as três escolhas.
-import { useState } from "react";
+// Dois botões diretos: "Google Agenda" e "Calendário iPhone / Mac".
+// Google Agenda: no Android abre o app (com o site como reserva); nos outros, o site.
+// Calendário iPhone / Mac: arquivo .ics que o iOS/macOS abre em "Adicionar ao Calendário".
 import { CalendarPlus } from "lucide-react";
-import { Folha } from "@/components/ui";
 import { linkAndroid, linkGoogle, linkIcs, plataforma, type Compromisso } from "@/lib/calendario";
 
 const standalone = () => typeof window !== "undefined" && (window.matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true);
 
-export default function AdicionarAgenda({ c, rotulo = "Adicionar à agenda", className = "btn sec" }: { c: Compromisso; rotulo?: string; className?: string }) {
-  const [opcoes, setOpcoes] = useState(false);
-
-  function abrirIos() {
+export default function AdicionarAgenda({ c, pequeno }: { c: Compromisso; pequeno?: boolean; bloco?: boolean }) {
+  const cls = `btn sec${pequeno ? " peq" : ""}`;
+  // No modo pequeno (listas), sem ícone e fonte menor para caber lado a lado num celular.
+  const estilo: React.CSSProperties = pequeno ? { whiteSpace: "nowrap", paddingInline: 8, fontSize: 13, minWidth: 0 } : { whiteSpace: "nowrap", paddingInline: 10, minWidth: 0 };
+  function google() {
+    if (plataforma() === "android") window.location.href = linkAndroid(c, "com.google.android.calendar");
+    else window.open(linkGoogle(c), "_blank", "noopener");
+  }
+  function apple() {
     // No app instalado, abre no Safari (que mostra "Adicionar ao Calendário"); no navegador, na própria aba.
     if (standalone()) window.open(linkIcs(c), "_blank");
     else window.location.href = linkIcs(c);
   }
-  function abrir() {
-    const p = plataforma();
-    if (p === "ios") return abrirIos();
-    if (p === "android") { window.location.href = linkAndroid(c); return; }
-    setOpcoes(true);
-  }
-
   return (
-    <>
-      <button type="button" className={className} onClick={abrir}
-        onContextMenu={(e) => { e.preventDefault(); setOpcoes(true); }}><CalendarPlus size={16} />{rotulo}</button>
-      {opcoes && (
-        <Folha aberta fechar={() => setOpcoes(false)} titulo="Adicionar à agenda">
-          <div className="form">
-            <button className="btn" onClick={() => { abrirIos(); setOpcoes(false); }}>Calendário do iPhone / Mac</button>
-            <a className="btn sec" href={linkGoogle(c)} target="_blank" rel="noreferrer" onClick={() => setOpcoes(false)}>Google Agenda</a>
-            <a className="btn sec" href={linkIcs(c)} download onClick={() => setOpcoes(false)}>Outro app (arquivo .ics)</a>
-          </div>
-        </Folha>
-      )}
-    </>
-  );
-}
-
-/** Link pequeno para quem quer escolher outro calendário. */
-export function OutrasAgendas({ c }: { c: Compromisso }) {
-  const [aberto, setAberto] = useState(false);
-  return (
-    <>
-      <button type="button" className="muted peq" style={{ background: "none", border: 0, textDecoration: "underline", cursor: "pointer" }} onClick={() => setAberto(true)}>outras agendas</button>
-      {aberto && (
-        <Folha aberta fechar={() => setAberto(false)} titulo="Adicionar à agenda">
-          <div className="form">
-            <a className="btn" href={linkIcs(c)} target={standalone() ? "_blank" : undefined}>Calendário do iPhone / Mac</a>
-            <a className="btn sec" href={linkGoogle(c)} target="_blank" rel="noreferrer">Google Agenda</a>
-            <a className="btn sec" href={linkIcs(c)} download>Outro app (arquivo .ics)</a>
-          </div>
-        </Folha>
-      )}
-    </>
+    // Sempre lado a lado, ocupando a linha toda.
+    <div style={{ display: "flex", gap: 8, width: "100%", flexBasis: "100%" }}>
+      <button type="button" className={cls} style={{ ...estilo, flex: 1 }} onClick={google}>{!pequeno && <CalendarPlus size={16} />}Google Agenda</button>
+      <button type="button" className={cls} style={{ ...estilo, flex: 1.4 }} onClick={apple}>{!pequeno && <CalendarPlus size={16} />}Calendário iPhone / Mac</button>
+    </div>
   );
 }

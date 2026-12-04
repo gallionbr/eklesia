@@ -104,7 +104,7 @@ export default function Agenda() {
                         {inscrito ? "Cancelar inscrição" : restam === 0 ? "Vagas esgotadas" : "Quero participar"}
                       </button>
                     ))}
-                    <AdicionarAgenda c={{ uid: `evento-${e.id}`, titulo: e.titulo, inicio: e.inicio, fim: e.fim, local: e.local, descricao: e.descricao }} rotulo="Agenda" className="btn peq sec" />
+                    <AdicionarAgenda pequeno c={{ uid: `evento-${e.id}`, titulo: e.titulo, inicio: e.inicio, fim: e.fim, local: e.local, descricao: e.descricao }} />
                     {e.inscricao_aberta && (
                       <span className="muted peq linha" style={{ gap: 4, marginLeft: "auto" }}>
                         <Users size={14} />{total}{e.vagas != null ? `/${e.vagas}` : ""} inscritos

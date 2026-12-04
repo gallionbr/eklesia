@@ -1,7 +1,7 @@
-// "Adicionar à agenda": abre direto o app de calendário do celular.
-// iPhone: arquivo .ics servido pelo app → o iOS mostra a tela "Adicionar ao Calendário".
-// Android: intent do Chrome → abre a tela de novo evento do app de agenda padrão
-//          (Google Agenda, Samsung Calendário…), com o Google Agenda na web como reserva.
+// Adicionar à agenda do celular.
+// Calendário iPhone / Mac: arquivo .ics servido pelo app → "Adicionar ao Calendário".
+// Google Agenda: no Android, intent do Chrome que abre o app Google Agenda já preenchido
+//                (o site do Google Agenda é a reserva); nos outros aparelhos, o site.
 export interface Compromisso { uid: string; titulo: string; inicio: string; fim?: string | null; local?: string | null; descricao?: string | null }
 
 const fimDe = (c: Compromisso) => c.fim || new Date(new Date(c.inicio).getTime() + 2 * 3600e3).toISOString();
@@ -19,10 +19,10 @@ export function linkIcs(c: Compromisso) {
   return `/api/ics?${p}`;
 }
 
-export function linkAndroid(c: Compromisso) {
+export function linkAndroid(c: Compromisso, pacote?: string) {
   const s = (v: string) => encodeURIComponent(v).replace(/;/g, "%3B");
   const partes = [
-    "action=android.intent.action.INSERT", "type=vnd.android.cursor.item/event",
+    "action=android.intent.action.INSERT", "type=vnd.android.cursor.item/event", ...(pacote ? [`package=${pacote}`] : []),
     `S.title=${s(c.titulo)}`, `l.beginTime=${new Date(c.inicio).getTime()}`, `l.endTime=${new Date(fimDe(c)).getTime()}`,
     ...(c.local ? [`S.eventLocation=${s(c.local)}`] : []), ...(c.descricao ? [`S.description=${s(c.descricao.slice(0, 600))}`] : []),
     `S.browser_fallback_url=${s(linkGoogle(c))}`,
