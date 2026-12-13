@@ -13,11 +13,12 @@ import { baixarCSV } from "@/lib/planilha";
 import Crud from "@/components/admin/Crud";
 import DizimoAdmin from "@/components/admin/Dizimo";
 import EscalasAdmin from "@/components/admin/Escalas";
+import EvangelismoAdmin from "@/components/admin/Evangelismo";
 import { ITENS_MENU, type ChaveMenu } from "@/components/MenuCards";
 import { apagarArquivos, enviarMidia } from "@/lib/midia";
 import { Carregando, Campo, Folha, Topo, Vazio, toast } from "@/components/ui";
 
-const ABAS = ["Resumo", "Doações", "Escalas", "Avisos", "Agenda", "Devocionais", "PGs", "Membros", "Oração", "Igreja"] as const;
+const ABAS = ["Resumo", "Doações", "Escalas", "Avisos", "Agenda", "Devocionais", "PGs", "Membros", "Oração", "Evangelismo", "Igreja"] as const;
 type Aba = (typeof ABAS)[number];
 
 export default function Admin() {
@@ -63,6 +64,7 @@ export default function Admin() {
       {aba === "PGs" && <CelulasAdmin />}
       {aba === "Membros" && <Membros />}
       {aba === "Oração" && <PedidosAdmin />}
+      {aba === "Evangelismo" && <EvangelismoAdmin />}
       {aba === "Igreja" && <Igreja />}
     </main>
   );

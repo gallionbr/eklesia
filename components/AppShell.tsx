@@ -7,7 +7,7 @@ import { useAuth } from "@/lib/auth";
 import { Folha, Toaster } from "./ui";
 import { configurado } from "@/lib/supabase";
 
-const PUBLICAS = ["/entrar", "/privacidade", "/termos"];
+const PUBLICAS = ["/entrar", "/privacidade", "/termos", "/evangelismo"];
 const GRUPOS: Record<string, string[]> = {
   "/inicio": ["/inicio", "/post", "/igreja", "/explorar"],
   "/participe": ["/participe", "/agenda", "/oracao", "/biblia"],
