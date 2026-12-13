@@ -110,6 +110,9 @@ export interface Ficha {
   aceita_voltar: boolean | null;
   consentiu: boolean;
   convite_enviado: boolean;
-  status: "novo" | "retorno_feito" | "nao_voltar";
+  status: "novo" | "agendado" | "retorno_feito" | "nao_voltar";
   obs_lideranca: string | null;
+  visita_em?: string | null;
+  visita_resp?: string | null;
+  visitado_em?: string | null;
 }

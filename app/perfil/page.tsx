@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Menu, Grid3x3, CalendarCheck, CalendarDays, ChevronRight, HandHeart, Pencil, ShieldCheck, KeyRound, Shield, LogOut, Camera, CheckCircle2 } from "lucide-react";
+import { Menu, Grid3x3, CalendarCheck, CalendarDays, ChevronRight, DoorOpen, HandHeart, Pencil, ShieldCheck, KeyRound, Shield, LogOut, Camera, CheckCircle2 } from "lucide-react";
 import { sb, msgErro } from "@/lib/supabase";
 import { FUNCOES, NOME_EQUIPE, NOME_FUNCAO, diaCurto, hora, type Funcao } from "@/lib/escala/texto";
 import { useAuth } from "@/lib/auth";
@@ -36,6 +36,13 @@ export default function Perfil() {
       .then(({ data }) => setProxima(((data || []) as NonNullable<typeof proxima>[])[0] || null));
   }, [perfil?.id]);  // eslint-disable-line react-hooks/exhaustive-deps
   const naEquipe = funcoes.length > 0;
+  // Líderes: quantas pessoas do evangelismo aguardam visita.
+  const [aguardam, setAguardam] = useState<number | null>(null);
+  useEffect(() => {
+    if (!isLider) return;
+    sb().from("evangelismo_fichas").select("id", { count: "exact", head: true }).eq("aceita_voltar", true).in("status", ["novo", "agendado"])
+      .then(({ count }) => setAguardam(count ?? 0));
+  }, [isLider]);
   const [enviando, setEnviando] = useState(false);
   const foto = useRef<HTMLInputElement>(null);
 
@@ -105,6 +112,17 @@ export default function Perfil() {
         <Link href="/celulas" className="btn sec">{celula ? "Meu PG" : "Encontrar um PG"}</Link>
       </div>
 
+      {isLider && (
+        <Link href="/visitas" className="card linha" style={{ gap: 12, margin: "4px 16px 14px", textDecoration: "none", color: "inherit" }}>
+          <DoorOpen size={28} style={{ color: "var(--primaria)", flexShrink: 0 }} />
+          <span className="cresce">
+            <b style={{ display: "block" }}>Visitas do evangelismo</b>
+            <span className="muted peq">{aguardam == null ? "Quem aceitou receber uma nova visita" : aguardam ? `${aguardam} pessoa${aguardam > 1 ? "s" : ""} aguardando ou com visita marcada` : "Ninguém aguardando visita agora"}</span>
+          </span>
+          <ChevronRight size={18} />
+        </Link>
+      )}
+
       {naEquipe && (
         <Link href="/escala" className="card linha" style={{ gap: 12, margin: "4px 16px 14px", textDecoration: "none", color: "inherit", borderColor: "var(--primaria)" }}>
           <CalendarDays size={30} style={{ color: "var(--primaria)", flexShrink: 0 }} />
@@ -159,6 +177,7 @@ export default function Perfil() {
         <div className="menu-acoes">
           <Link href="/perfil/editar" onClick={() => setMenu(false)}><Pencil size={20} />Editar perfil</Link>
           {(naEquipe || isAdmin) && <Link href="/escala" onClick={() => setMenu(false)}><CalendarCheck size={20} />Minha escala</Link>}
+          {isLider && <Link href="/visitas" onClick={() => setMenu(false)}><DoorOpen size={20} />Visitas do evangelismo</Link>}
           {veFinanceiro && <Link href="/admin" onClick={() => setMenu(false)}><ShieldCheck size={20} />{isAdmin ? "Painel administrativo" : "Painel da tesouraria"}</Link>}
           <Link href="/perfil/editar?senha=1" onClick={() => setMenu(false)}><KeyRound size={20} />Alterar senha</Link>
           <Link href="/privacidade" onClick={() => setMenu(false)}><Shield size={20} />Privacidade</Link>

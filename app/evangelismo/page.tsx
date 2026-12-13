@@ -36,7 +36,8 @@ export default function Evangelismo() {
         <a className="btn sec peq" href={PDF_A4} download><Download size={16} />PDF para imprimir (A4)</a>
         <a className="btn sec peq" href="#ficha"><ClipboardList size={16} />Ficha da casa</a>
         <a className="btn sec peq" href="#trios"><Users size={16} />Montar trios</a>
-        {isLider && <Link className="btn peq" href="/evangelismo/fichas"><ClipboardList size={16} />Fichas recebidas</Link>}
+        {isLider && <Link className="btn peq" href="/visitas"><ClipboardList size={16} />Visitas</Link>}
+        {isLider && <Link className="btn sec peq" href="/evangelismo/fichas"><ClipboardList size={16} />Fichas recebidas</Link>}
       </div>
 
       <section className={s.grade}>

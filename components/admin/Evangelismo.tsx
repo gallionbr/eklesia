@@ -9,7 +9,7 @@ import { baixarCSV } from "@/lib/planilha";
 import { SETORES, linkConvite, type Ficha } from "@/lib/evangelismo";
 import { Carregando, Vazio, toast } from "@/components/ui";
 
-const STATUS: Record<Ficha["status"], string> = { novo: "Novo", retorno_feito: "Retorno feito", nao_voltar: "Não voltar" };
+const STATUS: Record<Ficha["status"], string> = { novo: "Novo", agendado: "Visita agendada", retorno_feito: "Retorno feito", nao_voltar: "Não voltar" };
 
 export default function EvangelismoAdmin() {
   const { isAdmin } = useAuth();
