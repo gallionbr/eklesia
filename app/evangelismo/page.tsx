@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Check, Copy, Download, ExternalLink, MapPin, MessageCircle, Shuffle, Users, ClipboardList } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import {
-  SETORES, MAPA, CONVITE_IMG, PDF_A4, fatia, meio, ponto, linkMapa, linkIgreja,
+  SETORES, SETOR_OUTRO, OPCOES_SETOR, setorDe, MAPA, CONVITE_IMG, PDF_A4, fatia, meio, ponto, linkMapa, linkIgreja,
   normalizarZap, mensagemConvite, linkConvite, planoTrios, type Setor,
 } from "@/lib/evangelismo";
 import s from "./evangelismo.module.css";
@@ -21,12 +21,14 @@ export default function Evangelismo() {
   const [setor, setSetor] = useState(1);
   useEffect(() => { setSetor(ler("ev.setor", 1)); }, []);
   const escolher = (n: number) => { setSetor(n); gravar("ev.setor", n); };
-  const atual = SETORES.find((x) => x.n === setor) || SETORES[0];
+  const atual = setorDe(setor);
 
   return (
     <main className={s.pagina}>
       <header className={s.topo}>
-        <img src="/logo.svg" alt="" width={36} height={58} />
+        <Link href="/" aria-label="Voltar para o app da Eklésia" title="Voltar para o app" style={{ display: "inline-flex", flexShrink: 0 }}>
+          <img src="/logo.svg" alt="" width={36} height={58} />
+        </Link>
         <div className="cresce">
           <h1>Evangelismo Eklésia</h1>
           <p className="muted">Raio de 500 m ao redor da igreja · 6 setores, um para cada trio</p>
@@ -44,8 +46,8 @@ export default function Evangelismo() {
         <Mapa setor={setor} escolher={escolher} />
         <div className={s.lado}>
           <div className={s.seletor}>
-            {SETORES.map((x) => (
-              <button key={x.n} style={{ ["--c" as string]: x.cor }} aria-pressed={x.n === setor} onClick={() => escolher(x.n)}>
+            {[...SETORES, SETOR_OUTRO].map((x) => (
+              <button key={x.n} className={x.n === 0 ? s.outro : undefined} style={{ ["--c" as string]: x.cor }} aria-pressed={x.n === setor} onClick={() => escolher(x.n)}>
                 {x.n} · {x.nome}
               </button>
             ))}
@@ -104,6 +106,18 @@ function CartaoSetor({ s: x }: { s: Setor }) {
   useEffect(() => { setFeitas(ler("ev.ruas", {})); }, []);
   const marcar = (k: string, v: boolean) => { const n = { ...feitas, [k]: v }; setFeitas(n); gravar("ev.ruas", n); };
   const total = x.ruas.filter((_, i) => feitas[`${x.n}-${i}`]).length;
+  if (x.n === 0) return (
+    <div className={s.cartao} style={{ ["--c" as string]: x.cor }}>
+      <h2>0 — Outro</h2>
+      <p className="muted">{x.sub}</p>
+      <p className={s.rotulo}>Quando usar</p>
+      <p>{x.nota}</p>
+      <div className={s.linhaBtns}>
+        <a className="btn sec" href="#ficha"><ClipboardList size={16} />Preencher a ficha</a>
+        <a className="btn sec" href={linkIgreja} target="_blank" rel="noreferrer"><ExternalLink size={16} />Ver a igreja</a>
+      </div>
+    </div>
+  );
   return (
     <div className={s.cartao} style={{ ["--c" as string]: x.cor }}>
       <h2>Setor {x.n} — {x.nome}</h2>
@@ -237,7 +251,7 @@ function FichaCasa({ setor, escolher }: { setor: number; escolher: (n: number) =
           <div className={s.duas}>
             <div className="campo"><span>Setor</span>
               <select value={setor} onChange={(e) => escolher(Number(e.target.value))}>
-                {SETORES.map((x) => <option key={x.n} value={x.n}>{x.n} · {x.nome} — {x.sub}</option>)}
+                {OPCOES_SETOR.map((x) => <option key={x.n} value={x.n}>{x.n} · {x.nome} — {x.sub}</option>)}
               </select>
             </div>
             <div className="campo"><span>Trio (nomes)</span><input value={trio} onChange={(e) => setTrio(e.target.value)} maxLength={120} placeholder="Ex.: Ana, Bia e Carlos" /></div>

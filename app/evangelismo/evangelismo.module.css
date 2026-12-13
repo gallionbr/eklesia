@@ -22,6 +22,7 @@
 .seletor { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .seletor button { min-height: 44px; border-radius: 10px; border: 2px solid var(--c); background: var(--bg); color: var(--ink); font-weight: 600; font-size: 14px; padding: 4px; }
 .seletor button[aria-pressed="true"] { background: var(--c); color: #fff; }
+.seletor .outro { grid-column: 1 / -1; }
 
 .cartao { background: var(--cinza); border-radius: 14px; padding: 16px; border-top: 6px solid var(--c); display: flex; flex-direction: column; gap: 4px; }
 .cartao h2 { font-size: 22px; }

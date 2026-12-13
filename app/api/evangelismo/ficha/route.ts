@@ -30,7 +30,7 @@ export async function POST(req: Request) {
   const zapBruto = txt(b.whatsapp, 30);
   const whatsapp = normalizarZap(zapBruto);
   const consentiu = b.consentiu === true;
-  if (!(setor >= 1 && setor <= 6)) return NextResponse.json({ erro: "Escolha o setor." }, { status: 400 });
+  if (!(Number.isInteger(setor) && setor >= 0 && setor <= 6)) return NextResponse.json({ erro: "Escolha o setor." }, { status: 400 });
   if (rua.length < 2) return NextResponse.json({ erro: "Escreva a rua e o número da casa." }, { status: 400 });
   if (zapBruto && !whatsapp) return NextResponse.json({ erro: "Confira o WhatsApp: DDD + número." }, { status: 400 });
   if (whatsapp && !consentiu) return NextResponse.json({ erro: "Marque que a pessoa autorizou o contato pelo WhatsApp." }, { status: 400 });

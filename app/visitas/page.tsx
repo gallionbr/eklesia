@@ -9,7 +9,7 @@ import { CalendarClock, Check, ClipboardList, MapPin, MessageCircle, UserX } fro
 import { sb, msgErro } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { dataHora } from "@/lib/format";
-import { SETORES, linkConvite, type Ficha } from "@/lib/evangelismo";
+import { setorDe, linkConvite, type Ficha } from "@/lib/evangelismo";
 import { paraISO, diaLocal, hora } from "@/lib/escala/texto";
 import AdicionarAgenda from "@/components/AdicionarAgenda";
 import { Campo, Carregando, Folha, Topo, Vazio, toast } from "@/components/ui";
@@ -84,13 +84,13 @@ export default function Visitas() {
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           {lista.map((f) => {
-            const x = SETORES[f.setor - 1];
+            const x = setorDe(f.setor);
             const zap = f.whatsapp ? linkConvite(f.whatsapp, `Olá${f.quem ? `, ${primeiro(f.quem)}` : ""}! Aqui é ${primeiro(perfil?.nome) || "da liderança"}, da Eklésia. Estivemos na sua casa e você aceitou receber uma nova visita. `) : "";
             return (
               <article key={f.id} className="card" style={{ borderLeft: `4px solid ${x?.cor || "var(--linha)"}`, display: "flex", flexDirection: "column", gap: 6 }}>
                 <div className="linha" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 6 }}>
                   <b style={{ fontSize: 17 }}>{f.quem || "Morador(a)"}</b>
-                  <span className="muted peq">Setor {f.setor} {x?.nome}</span>
+                  <span className="muted peq">{f.setor === 0 ? "Outro setor" : `Setor ${f.setor} ${x.nome}`}</span>
                 </div>
                 <p className="linha" style={{ gap: 6 }}><MapPin size={15} className="muted" />{f.rua}</p>
                 {f.whatsapp && <p className="muted peq">WhatsApp ({f.whatsapp.slice(0, 2)}) {f.whatsapp.slice(2)}</p>}

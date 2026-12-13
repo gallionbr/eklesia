@@ -40,6 +40,16 @@ export const SETORES: Setor[] = [
     nota: "Mais espaçado, com terrenos e área verde a oeste. Menos casas: o trio pode reforçar o setor 5 se terminar cedo." },
 ];
 
+/** Setor 0: casas fora dos 6 setores (outro bairro, além dos 500 m, visita combinada). */
+export const SETOR_OUTRO: Setor = {
+  n: 0, nome: "Outro", sub: "Fora dos 6 setores", a: [0, 0], cor: "#6b7280",
+  ref: [], ruas: [],
+  nota: "Para casas fora do raio de 500 m ou de outro bairro. Escreva na ficha a rua, o número e o bairro.",
+};
+/** Opções de setor nas seleções: 0 · Outro e os 6 setores. */
+export const OPCOES_SETOR: Setor[] = [SETOR_OUTRO, ...SETORES];
+export const setorDe = (n: number): Setor => (n === 0 ? SETOR_OUTRO : SETORES.find((x) => x.n === n) || SETOR_OUTRO);
+
 export const IGREJA = { lat: -2.5950788, lng: -44.2034945, placeId: "ChIJM9weMmGa9gcRVhFzQRj1drc" };
 export const MAPA = { lado: 922, centro: 461, raio: 419 };
 export const CONVITE_IMG = "/evangelismo/convite.jpg";
