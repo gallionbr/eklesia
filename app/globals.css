@@ -283,7 +283,7 @@ input, textarea, select { font: inherit; color: inherit; }
 .perfil-bio { padding: 10px 16px 0; font-size: 14px; display: flex; flex-direction: column; gap: 2px; }
 .perfil-bio .nome { font-weight: 600; }
 .perfil-botoes { display: flex; gap: 6px; padding: 12px 16px; }
-.perfil-botoes .btn { flex: 1; min-height: 34px; font-size: 14px; border-radius: 8px; padding: 0 8px; }
+.perfil-botoes .btn { flex: 1 1 auto; min-height: 34px; font-size: 13.5px; border-radius: 8px; padding: 0 8px; white-space: nowrap; }
 .destaques { display: flex; gap: 16px; overflow-x: auto; scrollbar-width: none; padding: 4px 16px 14px; }
 .destaques::-webkit-scrollbar { display: none; }
 .destaque { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 66px; flex: none; background: none; border: 0; color: var(--ink); font-size: 12px; padding: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

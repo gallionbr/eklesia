@@ -110,6 +110,7 @@ export default function Perfil() {
       <div className="perfil-botoes">
         <Link href="/perfil/editar" className="btn sec">Editar perfil</Link>
         <Link href="/celulas" className="btn sec">{celula ? "Meu PG" : "Encontrar um PG"}</Link>
+        <Link href="/evangelismo" className="btn sec">Evangelismo</Link>
       </div>
 
       {isLider && (
