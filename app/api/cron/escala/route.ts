@@ -1,5 +1,5 @@
 // Lembretes automáticos (Vercel Cron, todo dia às 7h de Fortaleza):
-// 3 dias antes e no próprio dia, para cada pessoa escalada.
+// 3 dias antes e no próprio dia, para cada pessoa escalada; e no dia das visitas do evangelismo.
 import { NextResponse } from "next/server";
 import { dbServico } from "@/lib/dizimo/servidor/rotas";
 import { notificar } from "@/lib/escala/push";
@@ -29,6 +29,18 @@ export async function GET(req: Request) {
       enviados += await notificar(db, [e.user_id], { titulo: `Em 3 dias: ${e.culto}`, corpo: `${diaLongo(e.inicio)} às ${hora(e.inicio)} você vai ${VERBO_FUNCAO[e.funcao]}.${e.tema ? ` Tema: ${e.tema}.` : ""}${falta}`, tag: `escala-${e.id}` });
       await db.from("escalas").update({ lembrete_antes_em: new Date().toISOString() }).eq("id", e.id);
     }
+  }
+  // Visitas do evangelismo marcadas para hoje: lembra cada líder escolhido.
+  const { data: visitas } = await db.from("evangelismo_fichas").select("id, quem, rua, pedido, visita_em, visita_resp_ids")
+    .eq("status", "agendado").is("visita_lembrete_em", null)
+    .gte("visita_em", new Date(Date.now() - 6 * 3600e3).toISOString()).lt("visita_em", new Date(Date.now() + 2 * 86400e3).toISOString());
+  for (const v of (visitas || []) as { id: string; quem: string | null; rua: string; pedido: string | null; visita_em: string; visita_resp_ids: string[] }[]) {
+    if (diaLocal(v.visita_em) !== hoje || !v.visita_resp_ids?.length) continue;
+    enviados += await notificar(db, v.visita_resp_ids, {
+      titulo: `Hoje: visita a ${v.quem || "morador(a)"}`,
+      corpo: `Às ${hora(v.visita_em)} · ${v.rua}.${v.pedido ? ` Pedido de oração: ${v.pedido}.` : ""}`, url: "/visitas?aba=agendadas", tag: `visita-${v.id}`,
+    });
+    await db.from("evangelismo_fichas").update({ visita_lembrete_em: new Date().toISOString() }).eq("id", v.id);
   }
   return NextResponse.json({ ok: true, enviados });
 }

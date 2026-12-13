@@ -15,7 +15,7 @@ import AdicionarAgenda from "@/components/AdicionarAgenda";
 import { Campo, Carregando, Folha, Topo, Vazio, toast } from "@/components/ui";
 
 type Aba = "aguardando" | "agendadas" | "feitas";
-const CAMPOS = "id, criado_em, setor, trio, rua, quem, whatsapp, pedido, aceita_voltar, consentiu, convite_enviado, status, obs_lideranca, visita_em, visita_resp, visitado_em";
+const CAMPOS = "id, criado_em, setor, trio, rua, quem, whatsapp, pedido, aceita_voltar, consentiu, convite_enviado, status, obs_lideranca, visita_em, visita_resp, visita_resp_ids, visitado_em";
 const quando = (iso: string) => new Date(iso).toLocaleString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Fortaleza" }).replace(".", "");
 const mapa = (rua: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${rua}, Vila Apaco, São Luís - MA`)}`;
 const primeiro = (n?: string | null) => (n || "").trim().split(/\s+/)[0];
@@ -24,6 +24,10 @@ export default function Visitas() {
   const { carregando, isLider, perfil } = useAuth();
   const [fichas, setFichas] = useState<Ficha[] | null>(null);
   const [aba, setAba] = useState<Aba>("aguardando");
+  useEffect(() => {   // ?aba=agendadas (link das notificações)
+    const q = new URLSearchParams(window.location.search).get("aba");
+    if (q === "agendadas" || q === "feitas" || q === "aguardando") setAba(q);
+  }, []);
   const [agendar, setAgendar] = useState<Ficha | null>(null);
   const [concluir, setConcluir] = useState<Ficha | null>(null);
 
@@ -129,8 +133,18 @@ export default function Visitas() {
         {" · "}<Link href="/evangelismo" style={{ color: "var(--primaria)" }}>Mapa e ficha da casa</Link>
       </p>
 
-      {agendar && <Agendar f={agendar} nomePadrao={perfil?.nome || ""} fechar={() => setAgendar(null)}
-        salvar={async (iso, resp) => { if (await salvar(agendar, { status: "agendado", visita_em: iso, visita_resp: resp || null }, "Visita agendada")) setAgendar(null); }} />}
+      {agendar && <Agendar f={agendar} eu={perfil?.id || ""} fechar={() => setAgendar(null)}
+        salvar={async (iso, ids) => {
+          const { data } = await sb().auth.getSession();
+          const r = await fetch("/api/evangelismo/visita", {
+            method: "POST", headers: { Authorization: `Bearer ${data.session?.access_token || ""}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ id: agendar.id, inicio: iso, resp_ids: ids }),
+          });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok) { toast(j.erro || "Não foi possível agendar."); return; }
+          toast(`Visita agendada${j.aparelhos ? " · líderes avisados no celular" : j.avisados ? " · os escolhidos ainda não ativaram as notificações" : ""}`);
+          setAgendar(null); carregar();
+        }} />}
       {concluir && <Concluir f={concluir} fechar={() => setConcluir(null)}
         salvar={async (obs, feita) => {
           const mud: Partial<Ficha> = { obs_lideranca: obs || null };
@@ -141,11 +155,19 @@ export default function Visitas() {
   );
 }
 
-function Agendar({ f, nomePadrao, fechar, salvar }: { f: Ficha; nomePadrao: string; fechar: () => void; salvar: (iso: string, resp: string) => void }) {
+function Agendar({ f, eu, fechar, salvar }: { f: Ficha; eu: string; fechar: () => void; salvar: (iso: string, ids: string[]) => Promise<void> }) {
   const amanha = diaLocal(new Date(Date.now() + 86400e3));
   const [data, setData] = useState(f.visita_em ? diaLocal(f.visita_em) : amanha);
   const [hh, setHh] = useState(f.visita_em ? hora(f.visita_em) : "17:00");
-  const [resp, setResp] = useState(f.visita_resp || nomePadrao);
+  const [lideres, setLideres] = useState<{ id: string; nome: string }[] | null>(null);
+  const [esc, setEsc] = useState<string[]>(() => (f.visita_resp_ids?.length ? f.visita_resp_ids : eu ? [eu] : []));
+  const [busca, setBusca] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  useEffect(() => {
+    sb().rpc("lideres").then(({ data }) => setLideres(((data as { id: string; nome: string }[]) || []).filter((l) => l.nome).sort((x, y) => x.nome.localeCompare(y.nome))));
+  }, []);
+  const alternar = (id: string) => setEsc((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]));
+  const vis = (lideres || []).filter((l) => !busca.trim() || l.nome.toLowerCase().includes(busca.trim().toLowerCase()));
   return (
     <Folha aberta fechar={fechar} titulo={`Visita — ${f.quem || f.rua}`}>
       <div className="form">
@@ -153,8 +175,22 @@ function Agendar({ f, nomePadrao, fechar, salvar }: { f: Ficha; nomePadrao: stri
           <Campo rotulo="Data"><input type="date" value={data} onChange={(e) => setData(e.target.value)} /></Campo>
           <Campo rotulo="Hora"><input type="time" value={hh} onChange={(e) => setHh(e.target.value)} /></Campo>
         </div>
-        <Campo rotulo="Quem vai visitar"><input value={resp} maxLength={120} onChange={(e) => setResp(e.target.value)} placeholder="Ex.: Pr. André e Ana" /></Campo>
-        <button className="btn" disabled={!data || !hh} onClick={() => salvar(paraISO(data, hh), resp.trim())}>Salvar agendamento</button>
+        <Campo rotulo={`Quem vai visitar${esc.length ? ` (${esc.length})` : ""}`}>
+          {(lideres?.length || 0) > 8 && <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar líder" style={{ marginBottom: 8 }} />}
+          {!lideres ? <Carregando /> : (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, maxHeight: 220, overflowY: "auto" }}>
+              {vis.map((l) => {
+                const on = esc.includes(l.id);
+                return <button key={l.id} type="button" aria-pressed={on} className={`btn peq ${on ? "" : "sec"}`} onClick={() => alternar(l.id)}>{on ? "✓ " : ""}{l.nome}{l.id === eu ? " (você)" : ""}</button>;
+              })}
+            </div>
+          )}
+        </Campo>
+        <p className="muted peq">Cada líder escolhido recebe uma notificação com data, hora, endereço e pedido de oração, e outra no dia da visita.</p>
+        <button className="btn" disabled={!data || !hh || !esc.length || enviando}
+          onClick={async () => { setEnviando(true); await salvar(paraISO(data, hh), esc); setEnviando(false); }}>
+          {enviando ? "Salvando…" : "Salvar e avisar"}
+        </button>
       </div>
     </Folha>
   );

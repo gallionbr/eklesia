@@ -124,5 +124,6 @@ export interface Ficha {
   obs_lideranca: string | null;
   visita_em?: string | null;
   visita_resp?: string | null;
+  visita_resp_ids?: string[] | null;
   visitado_em?: string | null;
 }
