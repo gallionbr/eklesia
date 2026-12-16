@@ -18,8 +18,9 @@ import { ITENS_MENU, type ChaveMenu } from "@/components/MenuCards";
 import { apagarArquivos, enviarImagemOriginal, enviarMidia } from "@/lib/midia";
 import { clarear, tintaSobre } from "@/lib/igreja";
 import { Carregando, Campo, Folha, Topo, Vazio, toast } from "@/components/ui";
+import InicioAdmin from "@/components/admin/Inicio";
 
-const ABAS = ["Resumo", "Doações", "Escalas", "Avisos", "Agenda", "Devocionais", "PGs", "Membros", "Oração", "Evangelismo", "Igreja"] as const;
+const ABAS = ["Resumo", "Doações", "Escalas", "Avisos", "Agenda", "Devocionais", "PGs", "Membros", "Oração", "Evangelismo", "Início", "Igreja"] as const;
 type Aba = (typeof ABAS)[number];
 
 export default function Admin() {
@@ -66,6 +67,7 @@ export default function Admin() {
       {aba === "Membros" && <Membros />}
       {aba === "Oração" && <PedidosAdmin />}
       {aba === "Evangelismo" && <EvangelismoAdmin />}
+      {aba === "Início" && <InicioAdmin />}
       {aba === "Igreja" && <Igreja />}
     </main>
   );
@@ -149,7 +151,7 @@ function Agenda() {
           { k: "inscricao_aberta", rotulo: "Aceitar inscrições pelo app", tipo: "bool" },
           { k: "vagas", rotulo: "Vagas", tipo: "number", dica: "Deixe vazio para ilimitado" },
           { k: "valor_centavos", rotulo: "Valor da inscrição (R$)", tipo: "dinheiro", dica: "Deixe vazio para inscrição gratuita. Mínimo R$ 5,00." },
-          { k: "rede", rotulo: "Rede responsável", tipo: "select", opcoes: REDES.map((r) => ({ v: r, r: nomeConta(r) })), dica: "As inscrições pagas vão para a subconta desta rede. Sem rede, vão para a conta da Eklésia." },
+          { k: "rede", rotulo: "Rede responsável", tipo: "select", opcoes: REDES.map((r) => ({ v: r, r: nomeConta(r) })), dica: "As inscrições pagas vão para a subconta desta rede. Sem rede, vão para a conta da igreja." },
         ]}
         resumo={(l) => (
           <>
@@ -428,7 +430,7 @@ function Igreja() {
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
     setSalvando(true);
-    const { id: _id, capas: _capas, ...resto } = f as Config; // eslint-disable-line @typescript-eslint/no-unused-vars
+    const { id: _id, capas: _capas, video_tipos: _vt, inicio: _ini, ...resto } = f as Config; // eslint-disable-line @typescript-eslint/no-unused-vars
     const dados = Object.fromEntries(Object.entries(resto).map(([k, val]) => [k, typeof val === "string" ? val.trim() || null : val]));
     const { error } = await sb().from("config").update({
       ...dados, nome_igreja: f.nome_igreja?.trim() || "Igreja",

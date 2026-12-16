@@ -10,6 +10,8 @@ import { dataHora } from "@/lib/format";
 import { reais } from "@/lib/dizimo/texto";
 import { baixarCSV } from "@/lib/planilha";
 import { Carregando, Campo, Folha, Vazio, toast } from "@/components/ui";
+import { nomeCurto } from "@/lib/igreja";
+import { useAuth } from "@/lib/auth";
 
 interface Resumo { arrecadado_centavos: number; liquido_centavos: number; contribuicoes: number; contribuintes: number; recorrentes_ativos: number; ticket_medio_centavos: number }
 interface Linha { id: string; tipo: string; valor_centavos: number; forma: string; status: string; criado_em: string; paga_em: string | null; contatos_wa: { nome: string | null } | null; qr_origens: { nome: string } | null }
@@ -541,6 +543,7 @@ const COR_STATUS: Record<LinhaRepasse["status"], string> = {
 const COR_MODO: Record<ModoRepasse, string> = { desligado: "var(--texto-2, #888)", simulacao: "#4f8cff", ativo: "#3fbf6f" };
 
 function RepasseAutomatico() {
+  const { config } = useAuth();
   const [destino, setDestino] = useState<TipoConta>("primicias");
   const [e, setE] = useState<EstadoRepasse | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -576,13 +579,14 @@ function RepasseAutomatico() {
     } catch (x) { toast((x as Error).message); }
   }
 
+  const igreja = nomeCurto(config);
   const explicacao = ehPrimicias
-    ? `A cada Pix que cair na conta da Eklésia, ${pct}% do valor bruto vai para a subconta de Primícias. Nas doações de dízimo e oferta pelo app, os ${pct}% já saem separados no próprio pagamento.`
+    ? `A cada Pix que cair na conta da ${igreja}, ${pct}% do valor bruto vai para a subconta de Primícias. Nas doações de dízimo e oferta pelo app, os ${pct}% já saem separados no próprio pagamento.`
     : atual?.via === "subconta"
       ? `${nome} tem subconta no Asaas: cada doação e inscrição já vai inteira para ela no próprio pagamento.`
       : atual?.via === "pix"
-        ? `Cada doação para ${nome}${destino === "missoes" ? "" : " e cada inscrição nos eventos dela"} entra na conta da Eklésia e é transferida por Pix para ${atual.chave} (valor líquido, já sem a taxa do Asaas).`
-        : `${nome} ainda não tem chave Pix nem subconta. Cadastre em Subcontas, acima; até lá o dinheiro fica na conta da Eklésia.`;
+        ? `Cada doação para ${nome}${destino === "missoes" ? "" : " e cada inscrição nos eventos dela"} entra na conta da ${igreja} e é transferida por Pix para ${atual.chave} (valor líquido, já sem a taxa do Asaas).`
+        : `${nome} ainda não tem chave Pix nem subconta. Cadastre em Subcontas, acima; até lá o dinheiro fica na conta da ${igreja}.`;
   const podeMudar = ehPrimicias ? !!e?.regra : atual?.via === "pix";
 
   return (

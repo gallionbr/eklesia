@@ -49,6 +49,21 @@ export interface Config {
   site?: string | null;
   paypal_email?: string | null;
   cnpj?: string | null;
+  video_tipos?: import("./conteudo").TipoVideo[] | null;
+  inicio?: Partial<import("./conteudo").InicioCfg> | null;
+}
+
+export interface Banner {
+  id: string;
+  imagem_url: string;
+  titulo: string | null;
+  rotulo: string | null;
+  link: string | null;
+  botao: string | null;
+  ordem: number;
+  ativo: boolean;
+  inicio: string | null;
+  fim: string | null;
 }
 
 export interface Aviso {

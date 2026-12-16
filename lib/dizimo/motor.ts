@@ -38,6 +38,8 @@ export interface Repo {
   contatoPorId(id: string): Promise<Contato | null>;
   atualizarContato(id: string, p: Partial<Pick<Contato, "nome" | "cpf" | "nascimento" | "asaasClienteId" | "aceitouEm" | "saiuEm" | "profileId">>): Promise<void>;
   nomePerfil(profileId: string): Promise<string | null>;
+  /** Nome curto da igreja no Painel (opcional). */
+  nomeIgreja?(): Promise<string | null>;
   /** false se a mensagem (wa_message_id) já foi registrada — webhook repetido. */
   registrarMensagem(m: { contatoId: string; direcao: "entrada" | "saida"; waMessageId: string | null; tipo: string; corpo: string; status: string; erro?: string }): Promise<boolean>;
   atualizarStatusMensagem(waMessageId: string, status: string, erro?: string): Promise<void>;
@@ -119,9 +121,10 @@ export async function receberMensagem(d: Deps, m: MensagemRecebida): Promise<"ok
   for (let tentativa = 0; tentativa < 3 && !resultado; tentativa++) {
     const conv = await d.repo.obterConversa(contato.id);
     const nomeApp = contato.profileId ? await d.repo.nomePerfil(contato.profileId) : null;
+    const igreja = (await d.repo.nomeIgreja?.().catch(() => null)) || null;
     const p = passo(conv.estado, conv.contexto, entrada, {
       nome: contato.nome, cpf: contato.cpf, nascimento: contato.nascimento,
-      aceitou: Boolean(contato.aceitouEm), saiu: Boolean(contato.saiuEm), nomeApp,
+      aceitou: Boolean(contato.aceitouEm), saiu: Boolean(contato.saiuEm), nomeApp, igreja,
     });
     if (await d.repo.salvarConversa(contato.id, { estado: p.estado, contexto: p.contexto }, conv.versao)) resultado = p;
     else contato = (await d.repo.contatoPorId(contato.id)) || contato;
@@ -182,7 +185,7 @@ async function cobrar(d: Deps, contato: Contato, a: Extract<Acao, { tipo: "cobra
     }
     const cob = await d.gateway.cobrar({
       cliente, valor: a.valor, forma: a.forma, referencia: id,
-      descricao: `${ROTULO[a.contribuicao]} - Igreja Eklésia`,
+      descricao: `${ROTULO[a.contribuicao]} - ${(await d.repo.nomeIgreja?.().catch(() => null)) || "Igreja"}`,
     });
     await d.repo.completarContribuicao(id, { asaasCobrancaId: cob.id, pixCopiaCola: cob.pixCopiaCola, link: cob.link, venceEm: cob.venceEm });
 

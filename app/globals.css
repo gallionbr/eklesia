@@ -119,11 +119,11 @@ input, textarea, select { font: inherit; color: inherit; }
 /* Formulários */
 .campo { display: flex; flex-direction: column; gap: 6px; }
 .campo > span { font-size: 14px; font-weight: 600; }
-.campo input, .campo textarea, .campo select {
+.campo input, .campo textarea, .campo select, input.solto {
   width: 100%; border: 1px solid var(--linha); background: var(--cinza); border-radius: 10px; padding: 11px 14px; min-height: 44px; outline: none;
 }
 .campo textarea { min-height: 96px; resize: vertical; }
-.campo input:focus, .campo textarea:focus, .campo select:focus { border-color: var(--primaria); box-shadow: 0 0 0 3px rgba(8,79,155,.15); }
+.campo input:focus, .campo textarea:focus, .campo select:focus, input.solto:focus { border-color: var(--primaria); box-shadow: 0 0 0 3px rgba(8,79,155,.15); }
 .check { display: flex; align-items: center; gap: 10px; font-size: 15px; }
 .check input { width: 20px; height: 20px; accent-color: var(--primaria); }
 .form { display: flex; flex-direction: column; gap: 14px; }

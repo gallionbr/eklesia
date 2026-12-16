@@ -1,22 +1,16 @@
 "use client";
-// Assistir: pregações, louvor e cultos do canal da Eklésia no YouTube, tocando dentro do app.
+// Assistir: vídeos do canal da igreja no YouTube; as abas são os tipos do Painel, tocando dentro do app.
 import { useEffect, useMemo, useState } from "react";
 import { Play, Radio, ExternalLink } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { Carregando, Vazio } from "@/components/ui";
 import BarraTopo from "@/components/BarraTopo";
-import { logoDe, nomeCompleto, nomeCurto } from "@/lib/igreja";
+import { nomeCurto } from "@/lib/igreja";
+import { tiposVideo } from "@/lib/conteudo";
 
-interface Video { id: string; titulo: string; publicado: string; capa: string; descricao: string; views: number; tipo: "culto" | "mensagem" | "missoes" | "louvor" | "outro" }
+interface Video { id: string; titulo: string; publicado: string; capa: string; descricao: string; views: number; tipo: string }
 interface Dados { url?: string; aoVivo?: string | null; videos: Video[]; erro?: string }
 
-const ABAS = [
-  { id: "tudo", rotulo: "Tudo" },
-  { id: "culto", rotulo: "Cultos" },
-  { id: "mensagem", rotulo: "Mensagens" },
-  { id: "missoes", rotulo: "Missões" },
-  { id: "louvor", rotulo: "Louvor" },
-] as const;
 
 const quando = (iso: string) => {
   const d = (Date.now() - new Date(iso).getTime()) / 86400e3;
@@ -41,7 +35,8 @@ function Player({ id, titulo, auto }: { id: string; titulo: string; auto?: boole
 export default function Assistir() {
   const { config } = useAuth();
   const [d, setD] = useState<Dados | null>(null);
-  const [aba, setAba] = useState<(typeof ABAS)[number]["id"]>("tudo");
+  const [aba, setAba] = useState("tudo");
+  const ABAS = useMemo(() => [{ id: "tudo", rotulo: "Tudo" }, ...tiposVideo(config).map((t) => ({ id: t.id, rotulo: t.rotulo }))], [config]);
   const [tocando, setTocando] = useState<Video | null>(null);
 
   useEffect(() => {
@@ -55,7 +50,7 @@ export default function Assistir() {
 
   const lista = useMemo(() => (d?.videos || []).filter((v) => aba === "tudo" || v.tipo === aba), [d, aba]);
   const destaque = tocando || (d?.videos || [])[0] || null;
-  const canal = d?.url || config?.youtube || "https://www.youtube.com/@eklesiainternational";
+  const canal = d?.url || config?.youtube || "https://www.youtube.com";
 
   return (
     <main className="pagina assistir">

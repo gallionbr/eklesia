@@ -296,6 +296,7 @@ function Concluir({ f, fechar, salvar }: { f: Ficha; fechar: () => void; salvar:
 interface DadosCadastro { nome: string; whatsapp: string; rua: string; email: string; membro: boolean; data_decisao: string; criar_usuario: boolean }
 
 function Cadastro({ f, fechar, salvar }: { f: Ficha; fechar: () => void; salvar: (d: DadosCadastro) => Promise<void> }) {
+  const { config } = useAuth();
   const [d, setD] = useState<DadosCadastro>({
     nome: f.quem || "", whatsapp: f.whatsapp || "", rua: f.rua, email: f.email || "",
     membro: !!f.membro, data_decisao: f.data_decisao || "", criar_usuario: false,
@@ -314,7 +315,7 @@ function Cadastro({ f, fechar, salvar }: { f: Ficha; fechar: () => void; salvar:
 
         <label className="card linha" style={{ gap: 10, padding: 12, cursor: "pointer" }}>
           <input type="checkbox" checked={d.membro} onChange={set("membro")} style={{ width: 22, height: 22 }} />
-          <span><b>Tornou-se membro</b><span className="muted peq" style={{ display: "block" }}>Aceitou a Cristo e passa a fazer parte da igreja</span></span>
+          <span><b>Tornou-se membro</b><span className="muted peq" style={{ display: "block" }}>Aceitou a Cristo e passa a fazer parte da {nomeCurto(config)}</span></span>
         </label>
         {d.membro && <Campo rotulo="Data de decisão (aceitou a Cristo)"><input type="date" value={d.data_decisao} onChange={set("data_decisao")} max={diaLocal(new Date())} /></Campo>}
 
@@ -335,7 +336,8 @@ function Cadastro({ f, fechar, salvar }: { f: Ficha; fechar: () => void; salvar:
 }
 
 function Acesso({ f, link, fechar }: { f: Ficha; link: string; fechar: () => void }) {
-  const msg = `Olá${f.quem ? `, ${primeiro(f.quem)}` : ""}! Que alegria ter você na nossa família. Criamos seu acesso ao app da igreja: toque no link para criar sua senha.\n\n${link}`;
+  const { config } = useAuth();
+  const msg = `Olá${f.quem ? `, ${primeiro(f.quem)}` : ""}! Que alegria ter você na família ${nomeCurto(config)}. Criamos seu acesso ao app da ${nomeCurto(config)}: toque no link para criar sua senha.\n\n${link}`;
   const zap = f.whatsapp ? linkConvite(f.whatsapp, msg) : "";
   return (
     <Folha aberta fechar={fechar} titulo="Acesso criado">

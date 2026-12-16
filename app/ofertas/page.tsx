@@ -14,7 +14,7 @@ import { useAuth } from "@/lib/auth";
 type Proposito = "dizimo" | "oferta" | "missoes" | "primicias" | "rede_rosa" | "rede_azul" | "rede_santa" | "rede_familia";
 const PROPOSITOS: { id: Proposito; nome: string; sub: string; split?: true }[] = [
   { id: "dizimo", nome: "Dízimo", sub: "A décima parte, entregue com gratidão" },
-  { id: "oferta", nome: "Oferta", sub: "Para a obra e os projetos da igreja" },
+  { id: "oferta", nome: "Oferta", sub: "Para a obra e os projetos da {igreja}" },
   { id: "missoes", nome: "Missões", sub: "Evangelismo e ajuda social na Vila Apaco e no interior do Maranhão", split: true },
   { id: "primicias", nome: "Primícias", sub: "As primeiras porções, consagradas ao Senhor", split: true },
   { id: "rede_rosa", nome: "Rede Rosa", sub: "Vai direto para a conta da Rede Rosa", split: true },
@@ -50,7 +50,7 @@ export default function Doacoes() {
     sb().rpc("tipos_com_split").then(({ data }) => setComSplit((data as string[]) || []));
     const para = new URLSearchParams(location.search).get("para");
     if (para && PROPOSITOS.some((p) => p.id === para)) setProposito(para as Proposito);
-    if (new URLSearchParams(location.search).get("pago")) toast("Obrigado pela sua doação! Assim que o pagamento for confirmado, ele chega à conta da igreja. 🙏");
+    if (new URLSearchParams(location.search).get("pago")) toast(`Obrigado pela sua doação! Assim que o pagamento for confirmado, ele chega à conta da ${nomeCurto(config)}. 🙏`);
   }, []);
 
   const centavos = centavosDe(txt);
@@ -171,7 +171,7 @@ export default function Doacoes() {
           {disponiveis.map((p) => (
             <button key={p.id} type="button" className="opcao" aria-pressed={p.id === proposito}
               onClick={() => { setProposito(p.id); setAjustes(false); }}>
-              <span className="cresce"><b>{p.nome}</b><span className="muted peq">{p.sub}</span></span>
+              <span className="cresce"><b>{p.nome}</b><span className="muted peq">{p.sub.replace("{igreja}", nomeCurto(config))}</span></span>
               {p.id === proposito && <Check size={22} aria-hidden />}
             </button>
           ))}

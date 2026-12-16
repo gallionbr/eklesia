@@ -8,30 +8,32 @@ import { dbServico } from "@/lib/dizimo/servidor/rotas";
 // Dinâmico (nunca congela um resultado vazio do build); a CDN guarda 10 min só quando deu certo.
 export const dynamic = "force-dynamic";
 
-const HANDLE = process.env.YOUTUBE_HANDLE || "eklesiainternational";
+import { canalYoutube, classificar, tiposVideo, type TipoVideo } from "@/lib/conteudo";
+import type { Config } from "@/lib/types";
 const CABECALHOS = { "Accept-Language": "pt-BR,pt;q=0.9", "User-Agent": "Mozilla/5.0 (compatible; EklesiaApp/1.0)" };
 
 export interface Video {
   id: string; titulo: string; publicado: string; capa: string; descricao: string; views: number;
-  tipo: "culto" | "mensagem" | "missoes" | "louvor" | "outro";
+  tipo: string;
 }
 
 const ENTIDADES: Record<string, string> = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" };
 const texto = (s = "") => s.replace(/&(amp|lt|gt|quot|#39);/g, (m) => ENTIDADES[m] || m).trim();
 const tag = (xml: string, nome: string) => xml.match(new RegExp(`<${nome}[^>]*>([\\s\\S]*?)</${nome}>`))?.[1] || "";
 
-function tipoDo(titulo: string, descricao: string): Video["tipo"] {
-  const sem = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  const t = sem(titulo), d = sem(descricao);
-  if (/miss(ao|oes|ionari)/.test(t)) return "missoes";
-  if (/ao vivo|culto|live/.test(t) || (/restream/.test(d) && !/ - /.test(titulo))) return "culto";
-  if (/louvor|musica|clipe|worship|cover|cantata|ministerio de louvor/.test(t)) return "louvor";
-  if (/ - |prega|ministra|palavra|mensagem|estudo|serie|congresso|conferencia|devocional/.test(t)) return "mensagem";
-  return "outro";
+
+/** Canal e tipos de vídeo vêm do Painel (config.youtube e config.video_tipos). */
+async function lerPainel(): Promise<{ handle?: string; id?: string; tipos: TipoVideo[] }> {
+  const { data } = (await dbServico()?.from("config").select("youtube, video_tipos").eq("id", 1).maybeSingle()) || { data: null };
+  const c = data as Partial<Config> | null;
+  const canal = canalYoutube(c?.youtube) || (process.env.YOUTUBE_CHANNEL_ID ? { id: process.env.YOUTUBE_CHANNEL_ID } : process.env.YOUTUBE_HANDLE ? { handle: process.env.YOUTUBE_HANDLE } : {});
+  return { ...canal, tipos: tiposVideo(c) };
 }
 
-async function idDoCanal(): Promise<string> {
-  if (process.env.YOUTUBE_CHANNEL_ID) return process.env.YOUTUBE_CHANNEL_ID;
+async function idDoCanal(p: { handle?: string; id?: string }): Promise<string> {
+  if (p.id) return p.id;
+  const HANDLE = p.handle;
+  if (!HANDLE) throw new Error("Informe o canal do YouTube no Painel → Igreja.");
   for (const url of [`https://www.youtube.com/@${HANDLE}`, `https://www.youtube.com/${HANDLE}`]) {
     const r = await fetch(url, { headers: CABECALHOS, next: { revalidate: 86400 } }).catch(() => null);
     const html = r?.ok ? await r.text() : "";
@@ -61,7 +63,8 @@ async function lerFeed(canal: string): Promise<string> {
 
 export async function GET() {
   try {
-    const canal = await idDoCanal();
+    const painel = await lerPainel();
+    const canal = await idDoCanal(painel);
     const [feed, live] = await Promise.all([lerFeed(canal), aoVivo(canal)]);
     const videos: Video[] = feed.split("<entry>").slice(1).map((e) => {
       const titulo = texto(tag(e, "title"));
@@ -73,11 +76,11 @@ export async function GET() {
         capa: e.match(/<media:thumbnail url="([^"]+)"/)?.[1] || "",
         descricao: descricao.slice(0, 400),
         views: Number(e.match(/<media:statistics views="(\d+)"/)?.[1] || 0),
-        tipo: tipoDo(titulo, descricao),
+        tipo: classificar(titulo, descricao, painel.tipos),
       };
     }).filter((v) => v.id);
     const db = dbServico();
-    const corpo = { canal, url: `https://www.youtube.com/@${HANDLE}`, aoVivo: live, videos };
+    const corpo = { canal, url: painel.handle ? `https://www.youtube.com/@${painel.handle}` : `https://www.youtube.com/channel/${canal}`, aoVivo: live, videos };
     if (videos.length) {
       await db?.from("cache_json").upsert({ chave: "youtube", dados: corpo, atualizado_em: new Date().toISOString() });
       return NextResponse.json(corpo, { headers: { "Cache-Control": "public, s-maxage=600, stale-while-revalidate=3600" } });
@@ -85,7 +88,7 @@ export async function GET() {
     // YouTube falhou agora: usa a última lista boa (com o "ao vivo" atual).
     const { data } = (await db?.from("cache_json").select("dados").eq("chave", "youtube").maybeSingle()) || { data: null };
     const antigo = (data as { dados?: typeof corpo } | null)?.dados;
-    return NextResponse.json(antigo ? { ...antigo, aoVivo: live } : corpo, { headers: { "Cache-Control": "public, s-maxage=60" } });
+    return NextResponse.json(antigo && antigo.canal === canal ? { ...antigo, aoVivo: live } : corpo, { headers: { "Cache-Control": "public, s-maxage=60" } });
   } catch (e) {
     const db = dbServico();
     const { data } = (await db?.from("cache_json").select("dados").eq("chave", "youtube").maybeSingle()) || { data: null };

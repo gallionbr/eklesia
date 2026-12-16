@@ -1,12 +1,13 @@
 "use client";
 // Início em vitrine: destaque grande (ao vivo ou última mensagem) e faixas horizontais
 // com agenda, próximos passos, mensagens, novidades da liderança e projetos.
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import Link from "next/link";
 import { ChevronRight, MapPin, Play, Radio, Clock } from "lucide-react";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
-import type { Evento, Post } from "@/lib/types";
+import type { Banner, Evento, Post } from "@/lib/types";
+import { inicioCfg, tituloSecao, type IdSecao } from "@/lib/conteudo";
 import { useYoutube, capaGrande, capaMedia } from "@/lib/youtube";
 import { PASSOS, PROJETOS, linkZap } from "@/lib/passos";
 import BarraTopo from "@/components/BarraTopo";
@@ -37,33 +38,30 @@ export default function Inicio() {
   const yt = useYoutube();
   const [eventos, setEventos] = useState<Evento[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
+  const [banners, setBanners] = useState<Banner[]>([]);
 
   useEffect(() => {
     sb().from("eventos").select("*").gte("inicio", new Date().toISOString()).order("inicio").limit(10)
       .then(({ data }) => setEventos((data as Evento[]) || []));
     sb().from("posts").select("*").order("criado_em", { ascending: false }).limit(12)
       .then(({ data }) => setPosts((data as Post[]) || []));
+    const agora = new Date().toISOString();
+    sb().from("banners").select("*").eq("ativo", true).order("ordem").order("criado_em")
+      .then(({ data }) => setBanners(((data as Banner[]) || []).filter((b) => (!b.inicio || b.inicio <= agora) && (!b.fim || b.fim >= agora))));
   }, []);
 
   const primeiroNome = perfil?.nome?.split(" ")[0];
   const mapa = config?.maps_url || (config?.endereco ? `https://maps.google.com/?q=${encodeURIComponent(config.endereco)}` : null);
 
-  return (
-    <main className="el-pagina">
-      <BarraTopo />
-
-      <div className="saudacao">
-        <p>{primeiroNome ? `Olá, ${primeiroNome}` : "Bem-vindo"}</p>
-        <h1>{nomeCompleto(config)}</h1>
-      </div>
-
-      <HeroCarrossel videos={yt?.videos || []} aoVivo={yt?.aoVivo || (config?.ao_vivo ? "url" : null)}
-        reserva={config?.slogan || `Bem-vindo à ${nomeCurto(config)}`} capa={config?.capas?.igreja} />
-
-      <ProximaEscala />
-
-      {eventos.length > 0 && (
-        <Faixa titulo="Esta semana" href="/agenda">
+  const ini = inicioCfg(config);
+  const t = (id: IdSecao) => tituloSecao(ini.secoes.find((x) => x.id === id) || { id, titulo: "", visivel: true }, config);
+  const secoes: Record<IdSecao, React.ReactNode> = {
+    escala: <ProximaEscala />,
+    aniversariantes: session ? <Aniversariantes /> : null,
+    agenda: (
+      <>
+        {eventos.length > 0 && (
+        <Faixa titulo={t("agenda")} href="/agenda">
           {eventos.map((e) => e.banner_url ? (
             <Link key={e.id} href={`/agenda/${e.id}`} className="cartao-ev com-banner">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -84,10 +82,11 @@ export default function Inicio() {
           ))}
         </Faixa>
       )}
-
-      {session && <Aniversariantes />}
-
-      <Faixa titulo="Seu próximo passo" href="/participe">
+      </>
+    ),
+    passos: (
+      <>
+        <Faixa titulo={t("passos")} href="/participe">
         {PASSOS.map((p) => {
           const href = p.href || linkZap(config?.whatsapp, p.zap || "") || "/participe";
           const externo = !p.href && href.startsWith("http");
@@ -101,9 +100,12 @@ export default function Inicio() {
           );
         })}
       </Faixa>
-
-      {!!yt?.videos?.length && (
-        <Faixa titulo="Mensagens" href="/assistir">
+      </>
+    ),
+    mensagens: (
+      <>
+        {!!yt?.videos?.length && (
+        <Faixa titulo={t("mensagens")} href="/assistir">
           {yt.videos.slice(0, 8).map((v) => (
             <Link key={v.id} href={`/assistir?v=${v.id}`} className="cartao-video">
               <span className="capa">
@@ -116,9 +118,12 @@ export default function Inicio() {
           ))}
         </Faixa>
       )}
-
-      {posts.length > 0 && (
-        <Faixa titulo="Novidades">
+      </>
+    ),
+    novidades: (
+      <>
+        {posts.length > 0 && (
+        <Faixa titulo={t("novidades")}>
           {posts.map((p) => {
             const m = p.midias?.[0];
             return (
@@ -136,8 +141,11 @@ export default function Inicio() {
           })}
         </Faixa>
       )}
-
-      <Faixa titulo={`Projetos da ${nomeCurto(config)}`} href="/participe#projetos">
+      </>
+    ),
+    projetos: (
+      <>
+        <Faixa titulo={t("projetos")} href="/participe#projetos">
         {PROJETOS.map((p) => (
           <Link key={p.id} href={`/participe#${p.id}`} className="cartao-passo largo" style={{ background: p.fundo }}>
             <p.Icone size={30} strokeWidth={1.6} aria-hidden />
@@ -146,13 +154,34 @@ export default function Inicio() {
           </Link>
         ))}
       </Faixa>
-
-      <section className="visite">
-        <h2>Visite-nos</h2>
+      </>
+    ),
+    visite: (
+      <>
+        <section className="visite">
+        <h2>{t("visite")}</h2>
         <p className="quebra">{config?.horarios_culto || "Horários dos cultos em breve."}</p>
         {config?.endereco && <p className="muted">{config.endereco}</p>}
         <ComoChegar />
       </section>
+      </>
+    ),
+  };
+
+  return (
+    <main className="el-pagina">
+      <BarraTopo />
+
+      <div className="saudacao">
+        <p>{primeiroNome ? `Olá, ${primeiroNome}` : "Bem-vindo"}</p>
+        <h1>{nomeCompleto(config)}</h1>
+      </div>
+
+      <HeroCarrossel videos={yt?.videos || []} aoVivo={yt?.aoVivo || (config?.ao_vivo ? "url" : null)}
+        reserva={config?.slogan || `Bem-vindo à ${nomeCurto(config)}`} capa={config?.capas?.igreja}
+        banners={banners} qtdVideos={ini.destaque.videos} excluir={ini.destaque.excluir} rotulo={ini.destaque.rotulo} />
+
+      {ini.secoes.filter((x) => x.visivel).map((x) => <Fragment key={x.id}>{secoes[x.id]}</Fragment>)}
     </main>
   );
 }

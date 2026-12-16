@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 
-export interface Video { id: string; titulo: string; publicado: string; capa: string; descricao: string; views: number; tipo: "culto" | "mensagem" | "missoes" | "louvor" | "outro" }
+export interface Video { id: string; titulo: string; publicado: string; capa: string; descricao: string; views: number; tipo: string }
 export interface DadosYoutube { url?: string; aoVivo?: string | null; videos: Video[]; erro?: string }
 
 let cache: Promise<DadosYoutube> | null = null;

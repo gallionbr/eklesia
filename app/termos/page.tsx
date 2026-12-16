@@ -1,17 +1,23 @@
 import Link from "next/link";
 
-export const metadata = { title: "Termos de uso · Eklésia" };
+import { lerConfigServidor } from "@/lib/config-servidor";
+import { logoDe, nomeCompleto, nomeCurto } from "@/lib/igreja";
 
-export default function Termos() {
+export const revalidate = 300;
+export async function generateMetadata() { return { title: `Termos de uso · ${nomeCurto(await lerConfigServidor())}` }; }
+
+export default async function Termos() {
+  const c = await lerConfigServidor();
+  const nome = nomeCurto(c), completo = nomeCompleto(c);
   return (
     <main className="pagina" style={{ maxWidth: 680, margin: "0 auto" }}>
       <Link href="/" className="linha" style={{ gap: 10 }}>
-        <img src="/logo.svg" alt="" width={28} height={45} />
-        <b>Eklésia</b>
+        <img src={logoDe(c)} alt="" height={45} style={{ width: "auto", maxWidth: 60, objectFit: "contain" }} />
+        <b>{nome}</b>
       </Link>
       <h1>Termos de uso</h1>
       <p className="muted peq">Última atualização: 5 de novembro de 2026</p>
-      <p>O app Eklésia é oferecido gratuitamente pela Igreja Eklésia para seus membros e visitantes.</p>
+      <p>O app {nome} é oferecido gratuitamente pela {completo} para seus membros e visitantes.</p>
       <ul style={{ display: "flex", flexDirection: "column", gap: 8, paddingLeft: 20 }}>
         <li>Use o app com respeito. Pedidos de oração e informações devem ser verdadeiros e não ofender ninguém.</li>
         <li>A liderança pode remover conteúdos do mural e ajustar cadastros quando necessário.</li>

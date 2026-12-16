@@ -102,7 +102,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         </div>
       </nav>
 
-      <Folha aberta={!!convite} fechar={() => setConvite(null)} titulo="Faça parte da Eklésia">
+      <Folha aberta={!!convite} fechar={() => setConvite(null)} titulo={`Faça parte da ${nomeCurto(config)}`}>
         <p style={{ marginBottom: 14 }}>Crie sua conta grátis {convite}. Leva menos de um minuto, e você pode se cadastrar como membro ou visitante.</p>
         <div className="form">
           <button className="btn" onClick={() => { setConvite(null); router.push(`/entrar?modo=cadastrar&volta=${encodeURIComponent(path)}`); }}><UserPlus size={18} />Criar minha conta</button>

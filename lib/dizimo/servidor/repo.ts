@@ -80,6 +80,12 @@ export class RepoSupabase implements Repo {
     falhou(error, "contatos_wa.update");
   }
 
+  async nomeIgreja() {
+    const { data } = await this.db.from("config").select("nome_curto, nome_igreja").eq("id", 1).maybeSingle();
+    const c = data as { nome_curto?: string | null; nome_igreja?: string | null } | null;
+    return c?.nome_curto?.trim() || c?.nome_igreja?.trim() || null;
+  }
+
   async nomePerfil(profileId: string) {
     const { data } = await this.db.from("profiles").select("nome").eq("id", profileId).maybeSingle();
     const nome = (data as { nome?: string } | null)?.nome?.trim();

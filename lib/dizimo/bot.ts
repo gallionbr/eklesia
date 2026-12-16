@@ -25,6 +25,7 @@ export interface ContatoBot {
   aceitou: boolean;              // já viu o aviso de privacidade
   saiu: boolean;                 // pediu PARAR
   nomeApp: string | null;        // nome no perfil do app, se for membro vinculado
+  igreja?: string | null;        // nome curto da igreja (Painel)
 }
 
 export interface Entrada {
@@ -171,7 +172,7 @@ export function passo(estado: Estado, ctx: Contexto, e: Entrada, c: ContatoBot):
       const acoes: Acao[] = [];
       if (!c.aceitou) {
         saidas.push(texto(
-          `${nome ? `Olá, ${nome}!` : "Olá!"} Aqui é a Eklésia 🙏 Por este WhatsApp você entrega dízimos e ofertas com Pix ou cartão, e recebe o comprovante na hora.\n\n` +
+          `${nome ? `Olá, ${nome}!` : "Olá!"} Aqui é a ${c.igreja || "igreja"} 🙏 Por este WhatsApp você entrega dízimos e ofertas com Pix ou cartão, e recebe o comprovante na hora.\n\n` +
           "Seus dados (nome, CPF e data de nascimento) ficam só com a igreja e são usados para registrar suas contribuições. Escreva *parar* a qualquer momento para não receber mais mensagens.",
         ));
         acoes.push({ tipo: "salvar", aceite: true, ...(c.nomeApp && !c.nome ? { nome: c.nomeApp } : {}) });

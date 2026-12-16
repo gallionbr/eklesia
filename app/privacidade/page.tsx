@@ -1,20 +1,26 @@
 import Link from "next/link";
 
-export const metadata = { title: "Privacidade · Eklésia" };
+import { lerConfigServidor } from "@/lib/config-servidor";
+import { logoDe, nomeCompleto, nomeCurto } from "@/lib/igreja";
 
-export default function Privacidade() {
+export const revalidate = 300;
+export async function generateMetadata() { return { title: `Privacidade · ${nomeCurto(await lerConfigServidor())}` }; }
+
+export default async function Privacidade() {
+  const c = await lerConfigServidor();
+  const nome = nomeCurto(c), completo = nomeCompleto(c);
   return (
     <main className="pagina" style={{ maxWidth: 680, margin: "0 auto" }}>
       <Link href="/" className="linha" style={{ gap: 10 }}>
-        <img src="/logo.svg" alt="" width={28} height={45} />
-        <b>Eklésia</b>
+        <img src={logoDe(c)} alt="" height={45} style={{ width: "auto", maxWidth: 60, objectFit: "contain" }} />
+        <b>{nome}</b>
       </Link>
       <h1>Política de privacidade</h1>
       <p className="muted peq">Última atualização: 5 de novembro de 2026</p>
 
       <section className="secao">
         <h2>Quem somos</h2>
-        <p>O app Eklésia (eklesia.international) é o aplicativo de comunicação e cuidado da Igreja Eklésia com seus membros e visitantes.</p>
+        <p>O app {nome} é o aplicativo de comunicação e cuidado da {completo} com seus membros e visitantes.</p>
       </section>
       <section className="secao">
         <h2>Dados que coletamos</h2>

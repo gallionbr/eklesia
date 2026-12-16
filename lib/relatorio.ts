@@ -39,7 +39,7 @@ export const statusRepasse = (s: string) => STATUS_REPASSE[s] || s;
 
 const brl = (centavos: number) => ((centavos || 0) / 100 + 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const dataBR = (iso: string) => (iso ? iso.slice(0, 10).split("-").reverse().join("/") : "");
-const nomeArquivo = (r: Relatorio, ext: string) => `recebimentos-eklesia-${r.periodo.inicio}-a-${r.periodo.fim}.${ext}`;
+const nomeArquivo = (r: Relatorio, ext: string) => `recebimentos-${r.igreja.normalize("NFD").replace(/[^\w]+/g, "-").toLowerCase()}-${r.periodo.inicio}-a-${r.periodo.fim}.${ext}`;
 
 function linhasResumo(r: Relatorio): [string, number | null][] {
   const s = r.resumo;
@@ -58,7 +58,7 @@ function linhasResumo(r: Relatorio): [string, number | null][] {
       [`Pix para ${r.nome} (transferido)`, -r.transferido] as [string, number],
       ...(r.aguardando ? [[`Pix para ${r.nome} (aguardando aprovação)`, -r.aguardando] as [string, number]] : []),
     ]),
-    ["Fica na conta da igreja", s.ficaNaIgreja],
+    [`Fica na conta da ${r.igreja}`, s.ficaNaIgreja],
     ["", null],
     ["Repasse 45% simulado (não transferido)", s.repasseSimulado],
     ["Repasse 45% recusado / com erro", s.repasseErro],
@@ -214,7 +214,7 @@ export async function baixarPDF(r: Relatorio) {
   doc.text(`Período: ${dataBR(r.periodo.inicio)} a ${dataBR(r.periodo.fim)}  ·  ${r.resumo.entradas} recebimentos`, 40, 64);
   doc.text(`Gerado em ${new Date(r.geradoEm).toLocaleString("pt-BR", { timeZone: "America/Fortaleza" })} por ${r.geradoPor}`, 40, 78);
 
-  const negrito = new Set(["Entrada geral (bruto)", "Entrada líquida", "Fica na conta da igreja"]);
+  const negrito = new Set(["Entrada geral (bruto)", "Entrada líquida", `Fica na conta da ${r.igreja}`]);
   autoTable(doc, {
     startY: 92, margin: { left: 40, right: larg / 2 },
     head: [["Resumo", "Valor"]],

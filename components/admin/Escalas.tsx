@@ -6,6 +6,8 @@ import { Bell, BellOff, Plus, Search, Send, Share2, Trash2, Pencil } from "lucid
 import { sb } from "@/lib/supabase";
 import { Carregando, Campo, Folha, Vazio, toast } from "@/components/ui";
 import Avatar from "@/components/Avatar";
+import { nomeCurto } from "@/lib/igreja";
+import { useAuth } from "@/lib/auth";
 import {
   FUNCOES, NOME_EQUIPE, NOME_FUNCAO, DICA_DETALHE, STATUS_ESCALA, diaCurto, diaLocal, hora, paraISO, type Funcao,
 } from "@/lib/escala/texto";
@@ -235,6 +237,7 @@ function NovoCulto({ d, recarregar }: { d: Dados; recarregar: () => void }) {
 
 /* ───────── Próximos cultos */
 function Proximos({ d, recarregar }: { d: Dados; recarregar: () => void }) {
+  const { config } = useAuth();
   const [editando, setEditando] = useState<string | null>(null);
   const grupos = useMemo(() => {
     const m = new Map<string, Item[]>();
@@ -261,7 +264,7 @@ function Proximos({ d, recarregar }: { d: Dados; recarregar: () => void }) {
       return [`*${diaCurto(g.inicio)} · ${hora(g.inicio)} — ${g.culto}*`, ...(g.tema ? [`Tema: ${g.tema}`] : []),
         ...FUNCOES.filter((f) => por(f)).map((f) => `${NOME_FUNCAO[f]}: ${por(f)}`)].join("\n");
     });
-    const texto = `📋 *Escala Eklésia*\n\n${linhas.join("\n\n")}\n\nConfirme no app: https://eklesia.international/escala`;
+    const texto = `📋 *Escala ${nomeCurto(config)}*\n\n${linhas.join("\n\n")}\n\nConfirme no app: ${location.origin}/escala`;
     window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank");
   }
 

@@ -8,11 +8,12 @@ import { dataHora } from "@/lib/format";
 import { baixarCSV } from "@/lib/planilha";
 import { OPCOES_SETOR, setorDe, linkConvite, type Ficha } from "@/lib/evangelismo";
 import { Carregando, Vazio, toast } from "@/components/ui";
+import { nomeCurto } from "@/lib/igreja";
 
 const STATUS: Record<Ficha["status"], string> = { novo: "Novo", agendado: "Visita agendada", retorno_feito: "Retorno feito", nao_voltar: "Não voltar" };
 
 export default function EvangelismoAdmin() {
-  const { isAdmin } = useAuth();
+  const { isAdmin, config } = useAuth();
   const [fichas, setFichas] = useState<Ficha[] | null>(null);
   const [setor, setSetor] = useState(-1);   // -1 = todos; 0 = Outro
   const [status, setStatus] = useState<"" | Ficha["status"]>("");
@@ -74,7 +75,7 @@ export default function EvangelismoAdmin() {
       </div>
       {!lista.length ? <Vazio>Nenhuma ficha {total ? "com esse filtro" : "ainda. As fichas preenchidas em eklesia.international/evangelismo aparecem aqui"}.</Vazio> : lista.map((f) => {
         const x = setorDe(f.setor);
-        const zap = f.whatsapp ? linkConvite(f.whatsapp, `Olá${f.quem ? `, ${f.quem.split(" ")[0]}` : ""}! Aqui é da Eklésia, estivemos na sua casa. `) : "";
+        const zap = f.whatsapp ? linkConvite(f.whatsapp, `Olá${f.quem ? `, ${f.quem.split(" ")[0]}` : ""}! Aqui é da ${nomeCurto(config)}, estivemos na sua casa. `) : "";
         return (
           <article key={f.id} className="card" style={{ borderLeft: `4px solid ${x?.cor || "var(--linha)"}`, display: "flex", flexDirection: "column", gap: 6 }}>
             <div className="linha" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 6 }}>
