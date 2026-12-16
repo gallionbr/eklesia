@@ -8,8 +8,10 @@ import { semConta } from "@/lib/auth";
 import type { Evento } from "@/lib/types";
 import { diaMes, diaSemana, hora } from "@/lib/format";
 import { Carregando, Topo, Vazio, toast } from "@/components/ui";
+import { useTexto } from "@/lib/useTexto";
 
 export default function Agenda() {
+  const tx = useTexto();
   const { session } = useAuth();
   const [eventos, setEventos] = useState<Evento[] | null>(null);
   const [inscritos, setInscritos] = useState<Record<string, number>>({});
@@ -60,7 +62,7 @@ export default function Agenda() {
 
   return (
     <main className="pagina">
-      <Topo titulo="Agenda" sub="Cultos, encontros e eventos" />
+      <Topo titulo={tx("agenda.titulo")} sub={tx("agenda.sub")} />
       <div className="abas">
         <button className={`aba ${!passados ? "ativa" : ""}`} onClick={() => setPassados(false)}>Próximos</button>
         <button className={`aba ${passados ? "ativa" : ""}`} onClick={() => setPassados(true)}>Anteriores</button>

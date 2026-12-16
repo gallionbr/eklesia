@@ -11,6 +11,7 @@ import { DIZIMO_WHATSAPP_ATIVO, MinhasContribuicoes, PeloWhatsapp } from "@/comp
 import { logoDe, nomeCompleto, nomeCurto } from "@/lib/igreja";
 import { useAuth } from "@/lib/auth";
 import { PROPOSITOS, comIgreja, doacoesCfg, ehContaPropria, tiposVisiveis, type Proposito } from "@/lib/doacoes";
+import { useTexto } from "@/lib/useTexto";
 
 const MAX_CENTAVOS = 5_000_000;
 
@@ -24,6 +25,7 @@ function centavosDe(txt: string): number {
 }
 
 export default function Doacoes() {
+  const tx = useTexto();
   const { config } = useAuth();
   const [txt, setTxt] = useState("");
   const cfg = doacoesCfg(config);
@@ -123,7 +125,7 @@ export default function Doacoes() {
     <main className="pagina doacao">
       <BarraTopo />
       <header className="doacao-topo">
-        <h1>Doações</h1>
+        <h1>{tx("doar.titulo")}</h1>
         {cfg.sub && <p className="sub">{comIgreja(cfg.sub, config)}</p>}
       </header>
 

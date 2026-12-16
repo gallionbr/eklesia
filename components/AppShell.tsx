@@ -2,33 +2,19 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Home, Hand, MonitorPlay, Heart, Users, Image as ImageIcon, CircleDashed, MessageCircleHeart, LogIn, UserPlus } from "lucide-react";
+import { Image as ImageIcon, CircleDashed, MessageCircleHeart, LogIn, UserPlus } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { cssTema, logoDe, nomeCurto } from "@/lib/igreja";
 import { definirLogoRelatorio } from "@/lib/logo-relatorio";
 import { Folha, Toaster } from "./ui";
 import { configurado } from "@/lib/supabase";
+import { PAGINAS_NAV, itemAtivo, navDe, textoDe } from "@/lib/textos";
 
 // Telas sem navegação do app (abertas a todos).
 const PUBLICAS = ["/entrar", "/privacidade", "/termos", "/evangelismo"];
 // Área de membro: exige conta. Todo o resto do app é aberto para visitantes.
 const SO_MEMBROS = ["/perfil", "/escala", "/visitas", "/admin", "/criar", "/doacoes", "/evangelismo/fichas"];
 const soMembros = (p: string) => SO_MEMBROS.some((x) => p === x || p.startsWith(x + "/"));
-const GRUPOS: Record<string, string[]> = {
-  "/inicio": ["/inicio", "/post", "/igreja", "/explorar"],
-  "/participe": ["/participe", "/agenda", "/oracao", "/biblia"],
-  "/assistir": ["/assistir"],
-  "/ofertas": ["/ofertas", "/doacoes"],
-  "/celulas": ["/celulas"],
-};
-const ABAS = [
-  { href: "/inicio", rotulo: "Início", Icone: Home },
-  { href: "/participe", rotulo: "Participe", Icone: Hand },
-  { href: "/assistir", rotulo: "Assistir", Icone: MonitorPlay },
-  { href: "/ofertas", rotulo: "Doar", Icone: Heart },
-  { href: "/celulas", rotulo: "Grupos", Icone: Users },
-];
-
 export default function AppShell({ children }: { children: ReactNode }) {
   const { carregando, session, perfil, isLider, config } = useAuth();
   const path = usePathname() || "/";
@@ -81,7 +67,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
   }
   if (publica) return <>{children}<Toaster /></>;
 
-  const ativo = (href: string) => GRUPOS[href]?.some((p) => path === p || path.startsWith(p + "/"));
+  const nav = navDe(config);
+  const aceso = itemAtivo(nav, path);
   const ir = (href: string) => { setCriar(false); router.push(href); };
 
   return (
@@ -90,11 +77,12 @@ export default function AppShell({ children }: { children: ReactNode }) {
       <Toaster />
       <nav className="nav-el" aria-label="Navegação principal">
         <div className="nav-el-in">
-          {ABAS.map(({ href, rotulo, Icone }) => {
-            const on = ativo(href);
+          {nav.map(({ href, rotulo }) => {
+            const { Icone, cheio } = PAGINAS_NAV[href];
+            const on = aceso === href;
             return (
               <Link key={href} href={href} className={on ? "ativo" : ""} aria-current={on ? "page" : undefined}>
-                <Icone size={24} strokeWidth={on ? 2.4 : 1.9} fill={on && (href === "/ofertas" || href === "/inicio") ? "currentColor" : "none"} />
+                <Icone size={24} strokeWidth={on ? 2.4 : 1.9} fill={on && cheio ? "currentColor" : "none"} />
                 <span>{rotulo}</span>
               </Link>
             );
@@ -103,7 +91,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
       </nav>
 
       <Folha aberta={!!convite} fechar={() => setConvite(null)} titulo={`Faça parte da ${nomeCurto(config)}`}>
-        <p style={{ marginBottom: 14 }}>Crie sua conta grátis {convite}. Leva menos de um minuto, e você pode se cadastrar como membro ou visitante.</p>
+        <p style={{ marginBottom: 14 }}>{textoDe(config, "convite.texto", { acao: convite || "" })}</p>
         <div className="form">
           <button className="btn" onClick={() => { setConvite(null); router.push(`/entrar?modo=cadastrar&volta=${encodeURIComponent(path)}`); }}><UserPlus size={18} />Criar minha conta</button>
           <button className="btn sec" onClick={() => { setConvite(null); router.push(`/entrar?volta=${encodeURIComponent(path)}`); }}><LogIn size={18} />Já tenho conta</button>

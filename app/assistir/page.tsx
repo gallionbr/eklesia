@@ -7,6 +7,7 @@ import { Carregando, Vazio } from "@/components/ui";
 import BarraTopo from "@/components/BarraTopo";
 import { nomeCurto } from "@/lib/igreja";
 import { tiposVideo } from "@/lib/conteudo";
+import { useTexto } from "@/lib/useTexto";
 
 interface Video { id: string; titulo: string; publicado: string; capa: string; descricao: string; views: number; tipo: string }
 interface Dados { url?: string; aoVivo?: string | null; videos: Video[]; erro?: string }
@@ -33,6 +34,7 @@ function Player({ id, titulo, auto }: { id: string; titulo: string; auto?: boole
 }
 
 export default function Assistir() {
+  const tx = useTexto();
   const { config } = useAuth();
   const [d, setD] = useState<Dados | null>(null);
   const [aba, setAba] = useState("tudo");
@@ -56,8 +58,8 @@ export default function Assistir() {
     <main className="pagina assistir">
       <BarraTopo />
       <header className="doacao-topo">
-        <h1>Assistir</h1>
-        <p className="sub">Cultos, pregações e louvor da {nomeCurto(config)}</p>
+        <h1>{tx("assistir.titulo")}</h1>
+        {tx("assistir.sub") && <p className="sub">{tx("assistir.sub")}</p>}
       </header>
 
       {!d && <Carregando />}

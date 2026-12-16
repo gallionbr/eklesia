@@ -9,10 +9,12 @@ import { Carregando, Folha, Topo, toast } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { nomeCurto } from "@/lib/igreja";
 import OuvirBiblia from "@/components/OuvirBiblia";
+import { useTexto } from "@/lib/useTexto";
 
 const CHAVE = "eklesia:biblia";
 
 export default function Biblia() {
+  const tx = useTexto();
   const { config } = useAuth();
   const [aba, setAba] = useState<"devocional" | "ler">("devocional");
   const [devos, setDevos] = useState<Devocional[] | null>(null);
@@ -81,7 +83,7 @@ export default function Biblia() {
 
   return (
     <main className="pagina">
-      <Topo titulo="Bíblia" sub="Palavra para cada dia" />
+      <Topo titulo={tx("biblia.titulo")} sub={tx("biblia.sub")} />
       <div className="abas">
         <button className={`aba ${aba === "devocional" ? "ativa" : ""}`} onClick={() => setAba("devocional")}>Devocional</button>
         <button className={`aba ${aba === "ler" ? "ativa" : ""}`} onClick={() => setAba("ler")}>Ler a Bíblia</button>

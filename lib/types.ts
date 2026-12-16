@@ -54,6 +54,7 @@ export interface Config {
   participe?: Partial<import("./cartoes").TextosParticipe> | null;
   doacoes?: Partial<import("./doacoes").DoacoesCfg> | null;
   evangelismo?: Partial<import("./evangelismo").EvCfg> | null;
+  textos?: import("./textos").TextosCfg | null;
 }
 
 export interface Banner {

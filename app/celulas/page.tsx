@@ -8,8 +8,10 @@ import type { Celula, Perfil } from "@/lib/types";
 import { Carregando, Topo, Vazio, toast } from "@/components/ui";
 import BarraTopo from "@/components/BarraTopo";
 import { AFINIDADES, nomeAfinidade, type Afinidade } from "@/lib/afinidades";
+import { useTexto } from "@/lib/useTexto";
 
 export default function Celulas() {
+  const tx = useTexto();
   const { perfil, recarregar } = useAuth();
   const [celulas, setCelulas] = useState<Celula[] | null>(null);
   const [lideres, setLideres] = useState<Record<string, string>>({});
@@ -62,7 +64,7 @@ export default function Celulas() {
   return (
     <main className="pagina">
       <BarraTopo />
-      <Topo titulo="Grupos" sub="Pequenos Grupos perto de você, durante a semana." />
+      <Topo titulo={tx("grupos.titulo")} sub={tx("grupos.sub")} />
 
       {celulas === null ? <Carregando /> : (
         <>

@@ -17,6 +17,7 @@ import HeroCarrossel from "@/components/HeroCarrossel";
 import Aniversariantes from "@/components/Aniversariantes";
 import ProximaEscala from "@/components/ProximaEscala";
 import { logoDe, nomeCompleto, nomeCurto } from "@/lib/igreja";
+import { useTexto } from "@/lib/useTexto";
 
 const dia = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", timeZone: "America/Fortaleza" });
 const mes = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { month: "short", timeZone: "America/Fortaleza" }).replace(".", "");
@@ -35,6 +36,7 @@ function Faixa({ titulo, href, children }: { titulo: string; href?: string; chil
 }
 
 export default function Inicio() {
+  const tx = useTexto();
   const { config, perfil, session } = useAuth();
   const yt = useYoutube();
   const passos = useCartoes("passo");
@@ -175,7 +177,7 @@ export default function Inicio() {
       <BarraTopo />
 
       <div className="saudacao">
-        <p>{primeiroNome ? `Olá, ${primeiroNome}` : "Bem-vindo"}</p>
+        <p>{primeiroNome ? tx("inicio.ola", { nome: primeiroNome }) : tx("inicio.bemvindo")}</p>
         <h1>{nomeCompleto(config)}</h1>
       </div>
 

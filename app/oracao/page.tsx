@@ -7,8 +7,10 @@ import { semConta } from "@/lib/auth";
 import type { Pedido } from "@/lib/types";
 import { relativo } from "@/lib/format";
 import { Carregando, Folha, Topo, Vazio, toast } from "@/components/ui";
+import { useTexto } from "@/lib/useTexto";
 
 export default function Oracao() {
+  const tx = useTexto();
   const { perfil } = useAuth();
   const [aba, setAba] = useState<"mural" | "meus">("mural");
   const [pedidos, setPedidos] = useState<Pedido[] | null>(null);
@@ -58,7 +60,7 @@ export default function Oracao() {
 
   return (
     <main className="pagina">
-      <Topo titulo="Oração" sub="Levai as cargas uns dos outros" voltar
+      <Topo titulo={tx("oracao.titulo")} sub={tx("oracao.sub")} voltar
         acao={<button className="btn peq" onClick={() => !semConta("para fazer um pedido de oração") && setNovo(true)}><Plus size={16} />Pedido</button>} />
       <div className="abas">
         <button className={`aba ${aba === "mural" ? "ativa" : ""}`} onClick={() => setAba("mural")}>Mural da igreja</button>

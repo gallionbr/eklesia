@@ -7,6 +7,7 @@ import { destinoDe, fundoDe, textosParticipe, useCartoes, type Cartao } from "@/
 import { icone } from "@/lib/icones";
 import BarraTopo from "@/components/BarraTopo";
 import { Carregando } from "@/components/ui";
+import { useTexto } from "@/lib/useTexto";
 
 function Grande({ c, botao, sempreDoar }: { c: Cartao; botao: string; sempreDoar?: boolean }) {
   const { config } = useAuth();
@@ -37,6 +38,7 @@ function Grande({ c, botao, sempreDoar }: { c: Cartao; botao: string; sempreDoar
 }
 
 export default function Participe() {
+  const tx = useTexto();
   const { config } = useAuth();
   const passos = useCartoes("passo");
   const projetos = useCartoes("projeto");
@@ -46,7 +48,7 @@ export default function Participe() {
     <main className="el-pagina">
       <BarraTopo />
       <div className="saudacao">
-        <h1>Participe</h1>
+        <h1>{tx("participe.titulo")}</h1>
         <p>{t.sub}</p>
       </div>
 

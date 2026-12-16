@@ -22,8 +22,9 @@ import InicioAdmin from "@/components/admin/Inicio";
 import ParticipeAdmin from "@/components/admin/Participe";
 import TelaDoar from "@/components/admin/TelaDoar";
 import EvangelismoConfig from "@/components/admin/EvangelismoConfig";
+import TextosAdmin from "@/components/admin/Textos";
 
-const ABAS = ["Resumo", "Doações", "Escalas", "Avisos", "Agenda", "Devocionais", "PGs", "Membros", "Oração", "Evangelismo", "Início", "Participe", "Igreja"] as const;
+const ABAS = ["Resumo", "Doações", "Escalas", "Avisos", "Agenda", "Devocionais", "PGs", "Membros", "Oração", "Evangelismo", "Início", "Participe", "Textos", "Igreja"] as const;
 type Aba = (typeof ABAS)[number];
 
 export default function Admin() {
@@ -72,6 +73,7 @@ export default function Admin() {
       {aba === "Evangelismo" && <><EvangelismoConfig /><EvangelismoAdmin /></>}
       {aba === "Início" && <InicioAdmin />}
       {aba === "Participe" && <ParticipeAdmin />}
+      {aba === "Textos" && <TextosAdmin />}
       {aba === "Igreja" && <Igreja />}
     </main>
   );
@@ -434,7 +436,7 @@ function Igreja() {
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
     setSalvando(true);
-    const { id: _id, capas: _capas, video_tipos: _vt, inicio: _ini, participe: _par, doacoes: _doa, evangelismo: _ev, ...resto } = f as Config; // eslint-disable-line @typescript-eslint/no-unused-vars
+    const { id: _id, capas: _capas, video_tipos: _vt, inicio: _ini, participe: _par, doacoes: _doa, evangelismo: _ev, textos: _tx, ...resto } = f as Config; // eslint-disable-line @typescript-eslint/no-unused-vars
     const dados = Object.fromEntries(Object.entries(resto).map(([k, val]) => [k, typeof val === "string" ? val.trim() || null : val]));
     const { error } = await sb().from("config").update({
       ...dados, nome_igreja: f.nome_igreja?.trim() || "Igreja",
