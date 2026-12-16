@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { MapPin, Clock, User, Phone, MessageCircle } from "lucide-react";
 import { sb, msgErro } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
+import { semConta } from "@/lib/auth";
 import type { Celula, Perfil } from "@/lib/types";
 import { Carregando, Topo, Vazio, toast } from "@/components/ui";
 import BarraTopo from "@/components/BarraTopo";
@@ -39,6 +40,7 @@ export default function Celulas() {
   }, [celulas, perfil?.id]);
 
   async function participar(id: string | null) {
+    if (semConta("para participar de um PG")) return;
     setOcupado(true);
     try {
       const { error } = await sb().from("profiles").update({ celula_id: id }).eq("id", perfil!.id);

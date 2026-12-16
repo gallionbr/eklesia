@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { sb, msgErro } from "@/lib/supabase";
 import { Campo } from "@/components/ui";
 
@@ -11,6 +12,9 @@ export default function Entrar() {
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [aceite, setAceite] = useState(false);
+  const [vinculo, setVinculo] = useState<"membro" | "nao_membro" | "">("");
+  const [telefone, setTelefone] = useState("");
+  useEffect(() => { if (new URLSearchParams(location.search).get("modo") === "cadastrar") setModo("cadastrar"); }, []);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
   const [ok, setOk] = useState("");
@@ -23,10 +27,11 @@ export default function Entrar() {
         const { error } = await sb().auth.signInWithPassword({ email, password: senha });
         if (error) throw error;
       } else if (modo === "cadastrar") {
+        if (!vinculo) throw new Error("Escolha se você é membro da Eklésia ou ainda não é membro.");
         if (!aceite) throw new Error("Para continuar, aceite o uso dos seus dados pela igreja.");
         const { data, error } = await sb().auth.signUp({
           email, password: senha,
-          options: { data: { nome: nome.trim() }, emailRedirectTo: `${location.origin}/inicio` },
+          options: { data: { nome: nome.trim(), vinculo, telefone: telefone.replace(/\D/g, "") ? `+55${telefone.replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "")}` : "" }, emailRedirectTo: `${location.origin}/inicio` },
         });
         if (error) throw error;
         if (!data.session) setOk("Cadastro feito! Enviamos um link de confirmação para o seu e-mail.");
@@ -74,6 +79,22 @@ export default function Entrar() {
                 <input value={nome} onChange={(e) => setNome(e.target.value)} required autoComplete="name" />
               </Campo>
             )}
+            {modo === "cadastrar" && (
+              <fieldset className="vinculo" style={{ border: 0, padding: 0, margin: 0, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                <legend className="peq" style={{ fontWeight: 600, marginBottom: 6 }}>Você é…</legend>
+                {([["membro", "Membro", "da Eklésia"], ["nao_membro", "Não membro", "visitante ou amigo"]] as const).map(([v, t, sub]) => (
+                  <label key={v} className="card" style={{ padding: 12, cursor: "pointer", textAlign: "center", borderColor: vinculo === v ? "var(--primaria)" : undefined, boxShadow: vinculo === v ? "0 0 0 2px var(--primaria)" : undefined }}>
+                    <input type="radio" name="vinculo" value={v} checked={vinculo === v} onChange={() => setVinculo(v)} style={{ position: "absolute", opacity: 0 }} />
+                    <b style={{ display: "block" }}>{t}</b><span className="muted peq">{sub}</span>
+                  </label>
+                ))}
+              </fieldset>
+            )}
+            {modo === "cadastrar" && (
+              <Campo rotulo="WhatsApp (opcional)">
+                <input value={telefone} onChange={(e) => setTelefone(e.target.value)} inputMode="tel" autoComplete="tel" placeholder="(98) 9 0000-0000" />
+              </Campo>
+            )}
             <Campo rotulo="E-mail">
               <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" inputMode="email" />
             </Campo>
@@ -106,6 +127,7 @@ export default function Entrar() {
           ) : (
             <button className="btn sec" onClick={() => { setModo("entrar"); setErro(""); setOk(""); }}>Já tenho conta</button>
           )}
+          <Link href="/inicio" className="muted" style={{ marginTop: 4 }}>Continuar sem conta e conhecer o app</Link>
           <p className="muted" style={{ marginTop: 8 }}>
             <a href="/privacidade">Privacidade</a> · <a href="/termos">Termos de uso</a>
           </p>

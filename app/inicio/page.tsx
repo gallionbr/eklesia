@@ -32,7 +32,7 @@ function Faixa({ titulo, href, children }: { titulo: string; href?: string; chil
 }
 
 export default function Inicio() {
-  const { config, perfil } = useAuth();
+  const { config, perfil, session } = useAuth();
   const yt = useYoutube();
   const [eventos, setEventos] = useState<Evento[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
@@ -84,7 +84,7 @@ export default function Inicio() {
         </Faixa>
       )}
 
-      <Aniversariantes />
+      {session && <Aniversariantes />}
 
       <Faixa titulo="Seu próximo passo" href="/participe">
         {PASSOS.map((p) => {

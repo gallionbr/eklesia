@@ -18,6 +18,15 @@ interface Ctx {
   veFinanceiro: boolean;
 }
 
+// Visitantes usam o app sem conta. Ações que precisam de conta (amém, comentar, inscrever, doar,
+// pedir oração…) chamam semConta(): sem sessão, abre o convite para entrar ou criar conta.
+let temSessao = false;
+export function semConta(motivo = "para continuar"): boolean {
+  if (temSessao) return false;
+  window.dispatchEvent(new CustomEvent("eklesia:entrar", { detail: motivo }));
+  return true;
+}
+
 const AuthCtx = createContext<Ctx>({
   carregando: true, session: null, perfil: null, config: null,
   recarregar: async () => {}, sair: async () => {}, isAdmin: false, isLider: false, isTesoureiro: false, veFinanceiro: false,
@@ -25,7 +34,8 @@ const AuthCtx = createContext<Ctx>({
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [carregando, setCarregando] = useState(true);
-  const [session, setSession] = useState<Session | null>(null);
+  const [session, setSessionBase] = useState<Session | null>(null);
+  const setSession = useCallback((x: Session | null) => { temSessao = !!x; setSessionBase(x); }, []);
   const [perfil, setPerfil] = useState<Perfil | null>(null);
   const [config, setConfig] = useState<Config | null>(null);
 

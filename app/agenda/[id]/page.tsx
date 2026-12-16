@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { ChevronLeft, Clock, MapPin, Users, Ticket } from "lucide-react";
 import { sb, msgErro } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
+import { semConta } from "@/lib/auth";
 import type { Evento } from "@/lib/types";
 import { diaSemana, hora } from "@/lib/format";
 import { nomeConta, COR_REDE } from "@/lib/contas";
@@ -47,6 +48,7 @@ export default function EventoPagina() {
   const aguardando = minha?.status === "aguardando_pagamento";
 
   async function inscreverGratis() {
+    if (semConta("para se inscrever")) return;
     setOcupado(true);
     try {
       const { error } = await sb().from("inscricoes").insert({ evento_id: e!.id, user_id: session!.user.id });
@@ -99,7 +101,7 @@ export default function EventoPagina() {
           ) : restam === 0 ? (
             <button className="btn bloco" disabled>Vagas esgotadas</button>
           ) : valor ? (
-            <button className="btn bloco pg-entrar" onClick={() => setPagar(true)}><Ticket size={18} />{aguardando ? "Concluir pagamento" : `Inscrever-se · ${reais(valor)}`}</button>
+            <button className="btn bloco pg-entrar" onClick={() => !semConta("para se inscrever") && setPagar(true)}><Ticket size={18} />{aguardando ? "Concluir pagamento" : `Inscrever-se · ${reais(valor)}`}</button>
           ) : (
             <button className="btn bloco pg-entrar" disabled={ocupado} onClick={inscreverGratis}>Quero participar</button>
           )}

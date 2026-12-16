@@ -10,7 +10,7 @@ import ComoChegar from "./ComoChegar";
 import BuscaBiblia from "./BuscaBiblia";
 
 export default function BarraTopo({ titulo }: { titulo?: string }) {
-  const { perfil, isLider, config } = useAuth();
+  const { perfil, isLider, config, session } = useAuth();
   const [ajuda, setAjuda] = useState(false);
   const zap = config?.whatsapp ? `https://wa.me/${config.whatsapp.replace(/\D/g, "")}` : null;
   const mapa = config?.maps_url || (config?.endereco ? `https://maps.google.com/?q=${encodeURIComponent(config.endereco)}` : null);
@@ -21,7 +21,9 @@ export default function BarraTopo({ titulo }: { titulo?: string }) {
         {titulo ? <span className="barra-el-tit">{titulo}</span> : <BuscaBiblia />}
         <div className="linha" style={{ gap: 8 }}>
           {isLider && <button className="redondo" aria-label="Criar" onClick={() => window.dispatchEvent(new Event("eklesia:criar"))}><Plus size={22} /></button>}
-          <Link className="redondo av-redondo" href="/perfil" aria-label="Meu perfil"><Avatar src={perfil?.avatar_url} nome={perfil?.nome} tam={32} /></Link>
+          {session
+            ? <Link className="redondo av-redondo" href="/perfil" aria-label="Meu perfil"><Avatar src={perfil?.avatar_url} nome={perfil?.nome} tam={32} /></Link>
+            : <Link className="btn peq" href="/entrar" style={{ minHeight: 36, borderRadius: 999 }}>Entrar</Link>}
         </div>
       </header>
       <Folha aberta={ajuda} fechar={() => setAjuda(false)} titulo={config?.nome_igreja || "Eklésia"}>

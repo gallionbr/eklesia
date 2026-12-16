@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { Heart, MessageCircle, Send, Ellipsis, Link2, Trash2 } from "lucide-react";
 import { sb, msgErro } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
+import { semConta } from "@/lib/auth";
 import { apagarArquivos, plural, proporcao } from "@/lib/midia";
 import { relativo } from "@/lib/format";
 import type { Contagem, PerfilPublico, Post } from "@/lib/types";
@@ -34,6 +35,7 @@ export default function PostCard({ post, autor, contagem, aoApagar, comentariosA
   const url = typeof window !== "undefined" ? `${location.origin}/post?id=${post.id}` : "";
 
   async function alternarAmem(forcar?: boolean) {
+    if (semConta("para dizer Amém")) return;
     if (forcar && amem) return;
     const novo = forcar ? true : !amem;
     setAmem(novo); setAmens((n) => n + (novo ? 1 : -1));

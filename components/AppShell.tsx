@@ -2,12 +2,16 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Home, Hand, MonitorPlay, Heart, Users, Image as ImageIcon, CircleDashed, MessageCircleHeart } from "lucide-react";
+import { Home, Hand, MonitorPlay, Heart, Users, Image as ImageIcon, CircleDashed, MessageCircleHeart, LogIn, UserPlus } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { Folha, Toaster } from "./ui";
 import { configurado } from "@/lib/supabase";
 
+// Telas sem navegação do app (abertas a todos).
 const PUBLICAS = ["/entrar", "/privacidade", "/termos", "/evangelismo"];
+// Área de membro: exige conta. Todo o resto do app é aberto para visitantes.
+const SO_MEMBROS = ["/perfil", "/escala", "/visitas", "/admin", "/criar", "/doacoes", "/evangelismo/fichas"];
+const soMembros = (p: string) => SO_MEMBROS.some((x) => p === x || p.startsWith(x + "/"));
 const GRUPOS: Record<string, string[]> = {
   "/inicio": ["/inicio", "/post", "/igreja", "/explorar"],
   "/participe": ["/participe", "/agenda", "/oracao", "/biblia"],
@@ -28,7 +32,16 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const path = usePathname() || "/";
   const router = useRouter();
   const publica = PUBLICAS.includes(path);
+  const precisaConta = soMembros(path);
   const [criar, setCriar] = useState(false);
+  const [convite, setConvite] = useState<string | null>(null);
+
+  // Ação que precisa de conta, feita por visitante: convida para entrar ou criar conta.
+  useEffect(() => {
+    const abrir = (e: Event) => setConvite((e as CustomEvent<string>).detail || "para continuar");
+    window.addEventListener("eklesia:entrar", abrir);
+    return () => window.removeEventListener("eklesia:entrar", abrir);
+  }, []);
 
   // O botão "+" da tela inicial abre o menu Criar.
   useEffect(() => {
@@ -45,12 +58,15 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (carregando || !configurado) return;
-    if (!session && !publica) router.replace("/entrar");
-    if (session && (path === "/entrar" || path === "/")) router.replace("/inicio");
-  }, [carregando, session, publica, path, router]);
+    if (!session && precisaConta) router.replace(`/entrar?volta=${encodeURIComponent(path)}`);
+    if (path === "/" || (session && path === "/entrar")) {
+      const volta = new URLSearchParams(window.location.search).get("volta");
+      router.replace(volta && volta.startsWith("/") && !volta.startsWith("//") ? volta : "/inicio");
+    }
+  }, [carregando, session, precisaConta, path, router]);
 
   if (!configurado) return <SemConfig />;
-  if (carregando || (!session && !publica) || (session && (path === "/" || path === "/entrar"))) {
+  if (carregando || (!session && precisaConta) || path === "/" || (session && path === "/entrar")) {
     return <div className="centro"><div className="girando" aria-label="Carregando" /></div>;
   }
   if (publica) return <>{children}<Toaster /></>;
@@ -76,6 +92,14 @@ export default function AppShell({ children }: { children: ReactNode }) {
         </div>
       </nav>
 
+      <Folha aberta={!!convite} fechar={() => setConvite(null)} titulo="Faça parte da Eklésia">
+        <p style={{ marginBottom: 14 }}>Crie sua conta grátis {convite}. Leva menos de um minuto, e você pode se cadastrar como membro ou visitante.</p>
+        <div className="form">
+          <button className="btn" onClick={() => { setConvite(null); router.push(`/entrar?modo=cadastrar&volta=${encodeURIComponent(path)}`); }}><UserPlus size={18} />Criar minha conta</button>
+          <button className="btn sec" onClick={() => { setConvite(null); router.push(`/entrar?volta=${encodeURIComponent(path)}`); }}><LogIn size={18} />Já tenho conta</button>
+        </div>
+      </Folha>
+
       <Folha aberta={criar} fechar={() => setCriar(false)} titulo="Criar">
         <div className="menu-acoes">
           {isLider && (
@@ -84,7 +108,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
               <button onClick={() => ir("/criar?tipo=story")}><CircleDashed size={22} />Story</button>
             </>
           )}
-          <button onClick={() => ir("/oracao?novo=1")}><MessageCircleHeart size={22} />Pedido de oração</button>
+          <button onClick={() => (session ? ir("/oracao?novo=1") : (setCriar(false), setConvite("para fazer um pedido de oração")))}><MessageCircleHeart size={22} />Pedido de oração</button>
         </div>
         {!isLider && <p className="muted peq" style={{ marginTop: 12 }}>Posts e stories são publicados pela liderança da igreja.</p>}
       </Folha>

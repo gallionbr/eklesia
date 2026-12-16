@@ -11,6 +11,10 @@ export interface Perfil {
   celula_id: string | null;
   membro_desde: string | null;
   pix_presente?: string | null;
+  /** Membro da Eklésia ou não membro (visitante/amigo). */
+  vinculo?: "membro" | "nao_membro";
+  /** Data em que aceitou a Cristo. */
+  data_decisao?: string | null;
   avatar_url: string | null;
   criado_em: string;
 }

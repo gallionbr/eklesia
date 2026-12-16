@@ -270,7 +270,9 @@ function Membros() {
   const [membros, setMembros] = useState<Perfil[] | null>(null);
   const [celulas, setCelulas] = useState<Celula[]>([]);
   const [busca, setBusca] = useState("");
-  const [filtro, setFiltro] = useState<"todos" | "sem" | "lider">("todos");
+  const [filtro, setFiltro] = useState<"todos" | "sem" | "lider" | "nao">("todos");
+  // Pessoas do evangelismo que se tornaram membros e ainda não têm conta no app.
+  const [semConta, setSemConta] = useState<{ id: string; quem: string | null; whatsapp: string | null; rua: string; data_decisao: string | null; email: string | null }[]>([]);
 
   const carregar = useCallback(async () => {
     const [m, c] = await Promise.all([
@@ -279,6 +281,8 @@ function Membros() {
     ]);
     setMembros((m.data as Perfil[]) || []);
     setCelulas((c.data as Celula[]) || []);
+    const { data: fs } = await sb().from("evangelismo_fichas").select("id, quem, whatsapp, rua, data_decisao, email").eq("membro", true).is("membro_user_id", null).order("data_decisao", { ascending: false });
+    setSemConta((fs as typeof semConta) || []);
   }, []);
   useEffect(() => { carregar(); }, [carregar]);
 
@@ -293,7 +297,7 @@ function Membros() {
   if (!membros) return <Carregando />;
   const nomeCel = (id: string | null) => celulas.find((c) => c.id === id)?.nome || "";
   const lista = membros.filter((m) =>
-    (filtro === "todos" || (filtro === "sem" && !m.celula_id) || (filtro === "lider" && m.papel !== "membro")) &&
+    (filtro === "todos" || (filtro === "sem" && !m.celula_id) || (filtro === "lider" && m.papel !== "membro") || (filtro === "nao" && m.vinculo === "nao_membro")) &&
     (!busca || `${m.nome} ${m.email} ${m.telefone} ${m.bairro}`.toLowerCase().includes(busca.toLowerCase())));
 
   return (
@@ -302,21 +306,46 @@ function Membros() {
         <input placeholder="Buscar por nome, e-mail, telefone ou bairro" value={busca} onChange={(e) => setBusca(e.target.value)} />
       </label>
       <div className="linha" style={{ flexWrap: "wrap" }}>
-        {([["todos", "Todos"], ["sem", "Sem PG"], ["lider", "Liderança e tesouraria"]] as const).map(([v, r]) => (
+        {([["todos", "Todos"], ["nao", "Não membros"], ["sem", "Sem PG"], ["lider", "Liderança e tesouraria"]] as const).map(([v, r]) => (
           <button key={v} className={`aba ${filtro === v ? "ativa" : ""}`} onClick={() => setFiltro(v)}>{r}</button>
         ))}
         <button className="btn sec peq" style={{ marginLeft: "auto" }} onClick={() => baixarCSV("membros-eklesia.csv", [
-          ["Nome", "E-mail", "Telefone", "Nascimento", "Bairro", "Papel", "PG", "Membro desde", "Cadastro"],
-          ...lista.map((m) => [m.nome, m.email || "", m.telefone || "", m.nascimento || "", m.bairro || "", m.papel, nomeCel(m.celula_id), m.membro_desde || "", m.criado_em.slice(0, 10)]),
+          ["Nome", "E-mail", "Telefone", "Nascimento", "Bairro", "Vínculo", "Data de decisão", "Papel", "PG", "Membro desde", "Cadastro"],
+          ...lista.map((m) => [m.nome, m.email || "", m.telefone || "", m.nascimento || "", m.bairro || "", m.vinculo === "nao_membro" ? "Não membro" : "Membro", m.data_decisao || "", m.papel, nomeCel(m.celula_id), m.membro_desde || "", m.criado_em.slice(0, 10)]),
         ])}><Download size={16} />Planilha</button>
       </div>
-      <p className="muted peq">{lista.length} de {membros.length} pessoas</p>
+      <p className="muted peq">{lista.length} de {membros.length} pessoas com conta no app</p>
+      {semConta.length > 0 && (
+        <div className="card" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          <b>Novos membros do evangelismo, ainda sem conta no app ({semConta.length})</b>
+          <p className="muted peq">Para dar acesso, abra a pessoa em Visitas → Cadastro, informe o e-mail e marque “Criar usuário”.</p>
+          {semConta.map((f) => (
+            <p key={f.id} className="peq" style={{ borderTop: "1px solid var(--linha)", paddingTop: 6 }}>
+              <b>{f.quem || "(sem nome)"}</b> · {f.rua}{f.whatsapp ? ` · (${f.whatsapp.slice(0, 2)}) ${f.whatsapp.slice(2)}` : ""}
+              {f.data_decisao ? ` · decisão em ${new Date(`${f.data_decisao}T12:00:00`).toLocaleDateString("pt-BR")}` : ""}
+            </p>
+          ))}
+          <Link className="btn sec peq" href="/visitas?aba=membros" style={{ alignSelf: "flex-start" }}>Abrir em Visitas</Link>
+        </div>
+      )}
       <div className="lista">
         {lista.map((m) => (
           <div key={m.id} className="card">
-            <b>{m.nome || "(sem nome)"}</b>
-            <p className="muted peq">{[m.email, m.telefone, m.bairro].filter(Boolean).join(" · ")}</p>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1.4fr", gap: 8, marginTop: 10 }}>
+            <div className="linha" style={{ justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+              <b>{m.nome || "(sem nome)"}</b>
+              <span className={`selo ${m.vinculo === "nao_membro" ? "amarelo" : "verde"}`}>{m.vinculo === "nao_membro" ? "Não membro" : "Membro"}</span>
+            </div>
+            <p className="muted peq">{[m.email, m.telefone, m.bairro, m.data_decisao ? `decisão em ${new Date(`${m.data_decisao}T12:00:00`).toLocaleDateString("pt-BR")}` : ""].filter(Boolean).join(" · ")}</p>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 10 }}>
+              <select className="btn sec peq" value={m.vinculo || "membro"} onChange={(e) => mudar(m, { vinculo: e.target.value as "membro" | "nao_membro" })} aria-label="Vínculo">
+                <option value="membro">Membro</option><option value="nao_membro">Não membro</option>
+              </select>
+              <label className="btn sec peq" style={{ gap: 6 }}><span className="muted">Decisão</span>
+                <input type="date" value={m.data_decisao || ""} onChange={(e) => mudar(m, { data_decisao: e.target.value || null })}
+                  style={{ background: "none", border: 0, color: "inherit", minHeight: 0, padding: 0, width: "100%", fontSize: 14 }} aria-label="Data de decisão" />
+              </label>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1.4fr", gap: 8, marginTop: 8 }}>
               <select className="btn sec peq" value={m.papel} onChange={(e) => mudar(m, { papel: e.target.value as Papel })} aria-label="Papel">
                 <option value="membro">Membro</option><option value="lider">Líder</option><option value="tesoureiro">Tesoureiro</option><option value="admin">Admin</option>
               </select>

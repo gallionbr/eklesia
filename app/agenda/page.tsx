@@ -4,6 +4,7 @@ import { MapPin, Clock, Users } from "lucide-react";
 import AdicionarAgenda from "@/components/AdicionarAgenda";
 import { sb, msgErro } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
+import { semConta } from "@/lib/auth";
 import type { Evento } from "@/lib/types";
 import { diaMes, diaSemana, hora } from "@/lib/format";
 import { Carregando, Topo, Vazio, toast } from "@/components/ui";
@@ -23,7 +24,7 @@ export default function Agenda() {
     const [e, c, m] = await Promise.all([
       q,
       sb().rpc("inscritos_por_evento"),
-      sb().from("inscricoes").select("evento_id").eq("user_id", session!.user.id).eq("status", "confirmada"),
+      session ? sb().from("inscricoes").select("evento_id").eq("user_id", session.user.id).eq("status", "confirmada") : Promise.resolve({ data: [] }),
     ]);
     setEventos((e.data as Evento[]) || []);
     setInscritos(Object.fromEntries(((c.data as { evento_id: string; total: number }[]) || []).map((r) => [r.evento_id, Number(r.total)])));
@@ -37,6 +38,7 @@ export default function Agenda() {
   }, [eventos]);
 
   async function alternar(e: Evento) {
+    if (semConta("para se inscrever nos eventos")) return;
     setOcupado(e.id);
     try {
       if (minhas.has(e.id)) {

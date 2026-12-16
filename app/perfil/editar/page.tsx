@@ -9,12 +9,14 @@ const PAPEL = { membro: "Membro", lider: "Líder", tesoureiro: "Tesoureiro", adm
 export default function EditarPerfil() {
   const { perfil, recarregar, session } = useAuth();
   const [f, setF] = useState({ nome: "", telefone: "", nascimento: "", bairro: "", membro_desde: "", pix_presente: "" });
+  const [vinculo, setVinculo] = useState<"membro" | "nao_membro">("membro");
   const [salvando, setSalvando] = useState(false);
   const [senha, setSenha] = useState("");
   const [trocarSenha, setTrocarSenha] = useState(false);
 
   useEffect(() => {
     if (!perfil) return;
+    setVinculo(perfil.vinculo || "membro");
     setF({ nome: perfil.nome || "", telefone: perfil.telefone || "", nascimento: perfil.nascimento || "", bairro: perfil.bairro || "", membro_desde: perfil.membro_desde || "", pix_presente: perfil.pix_presente || "" });
   }, [perfil]);
 
@@ -26,7 +28,7 @@ export default function EditarPerfil() {
     e.preventDefault();
     setSalvando(true);
     const dados = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.trim() || null]));
-    const { error } = await sb().from("profiles").update({ ...dados, nome: f.nome.trim() }).eq("id", perfil!.id);
+    const { error } = await sb().from("profiles").update({ ...dados, nome: f.nome.trim(), vinculo }).eq("id", perfil!.id);
     setSalvando(false);
     if (error) return toast(msgErro(error));
     await recarregar();
@@ -54,6 +56,12 @@ export default function EditarPerfil() {
         <Campo rotulo="Chave Pix para presentes (opcional)">
           <input value={f.pix_presente} onChange={set("pix_presente")} maxLength={120} autoComplete="off" placeholder="E-mail, celular, CPF ou chave aleatória" />
           <small className="muted">Só aparece para os membros no dia do seu aniversário, no botão “Dê um presente”. Dica: use e-mail ou chave aleatória em vez do CPF.</small>
+        </Campo>
+        <Campo rotulo="Você é">
+          <select value={vinculo} onChange={(e) => setVinculo(e.target.value as "membro" | "nao_membro")}>
+            <option value="membro">Membro da Eklésia</option>
+            <option value="nao_membro">Não membro (visitante ou amigo)</option>
+          </select>
         </Campo>
         <Campo rotulo="Membro desde"><input type="date" value={f.membro_desde} onChange={set("membro_desde")} /></Campo>
         <p className="muted peq">Seus dados são usados só pela liderança da igreja para cuidado e comunicação.</p>

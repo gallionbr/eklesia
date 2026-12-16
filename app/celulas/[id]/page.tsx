@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { ChevronLeft, Clock, Repeat, Users, MapPin, MessageCircle } from "lucide-react";
 import { sb, msgErro } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
+import { semConta } from "@/lib/auth";
 import type { Celula } from "@/lib/types";
 import { nomeAfinidade } from "@/lib/afinidades";
 import { Carregando, Vazio, toast } from "@/components/ui";
@@ -36,7 +37,7 @@ export default function PG() {
   const membro = !!c && perfil?.celula_id === c.id;
 
   async function participar(sim: boolean) {
-    if (!perfil) return router.push("/entrar");
+    if (!perfil) { semConta("para participar de um PG"); return; }
     setOcupado(true);
     try {
       const { error } = await sb().from("profiles").update({ celula_id: sim ? c!.id : null }).eq("id", perfil.id);

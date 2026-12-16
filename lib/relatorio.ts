@@ -1,5 +1,6 @@
 // Relatório de recebimentos: monta o Excel (.xlsx) e o PDF no navegador a partir do JSON
 // de /api/admin/relatorio. As bibliotecas só carregam quando alguém clica para baixar.
+import { logoNoPdf, logoRelatorio } from "./logo-relatorio";
 
 export interface Relatorio {
   igreja: string;
@@ -90,7 +91,9 @@ export async function baixarExcel(r: Relatorio) {
 
   // Resumo
   const res = wb.addWorksheet("Resumo");
-  res.columns = [{ width: 48 }, { width: 18 }];
+  res.columns = [{ width: 48 }, { width: 18 }, { width: 4 }, { width: 12 }];
+  const logo = await logoRelatorio();
+  if (logo) res.addImage(wb.addImage({ base64: logo.base64, extension: "png" }), { tl: { col: 3, row: 0 }, ext: { width: 49, height: 80 } });
   res.addRow([`Relatório de recebimentos — ${r.igreja}`]).font = { bold: true, size: 14 };
   res.addRow([`Período: ${dataBR(r.periodo.inicio)} a ${dataBR(r.periodo.fim)}`]);
   res.addRow([`Gerado em ${new Date(r.geradoEm).toLocaleString("pt-BR", { timeZone: "America/Fortaleza" })} por ${r.geradoPor}`]);
@@ -202,6 +205,7 @@ export async function baixarPDF(r: Relatorio) {
   const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
   const AZUL: [number, number, number] = [201, 74, 20];  // laranja do tema
   const larg = doc.internal.pageSize.getWidth();
+  logoNoPdf(doc, await logoRelatorio(), larg - 40 - 37, 24, 60);
   const fimY = () => (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
 
   doc.setFont("helvetica", "bold").setFontSize(16).setTextColor(...AZUL);

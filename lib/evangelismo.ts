@@ -125,5 +125,9 @@ export interface Ficha {
   visita_em?: string | null;
   visita_resp?: string | null;
   visita_resp_ids?: string[] | null;
+  email?: string | null;
+  membro?: boolean;
+  data_decisao?: string | null;
+  membro_user_id?: string | null;
   visitado_em?: string | null;
 }

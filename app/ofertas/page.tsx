@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Check, ChevronRight, Copy, CreditCard, Delete, Globe, MessageCircle, Pencil, QrCode } from "lucide-react";
 import { sb } from "@/lib/supabase";
+import { semConta } from "@/lib/auth";
 import { Folha, toast } from "@/components/ui";
 import BarraTopo from "@/components/BarraTopo";
 import { DIZIMO_WHATSAPP_ATIVO, MinhasContribuicoes, PeloWhatsapp } from "@/components/DizimoWhatsapp";
@@ -147,7 +148,7 @@ export default function Doacoes() {
         ))}
       </div>
 
-      <button className="btn bloco doacao-continuar" disabled={centavos < 500} onClick={() => setFormas(true)}>
+      <button className="btn bloco doacao-continuar" disabled={centavos < 500} onClick={() => !semConta("para doar pelo app") && setFormas(true)}>
         Continuar <ChevronRight size={18} />
       </button>
 

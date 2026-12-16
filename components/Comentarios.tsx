@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { sb, msgErro } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
+import { semConta } from "@/lib/auth";
 import { perfisPublicos } from "@/lib/midia";
 import { relativo } from "@/lib/format";
 import type { Comentario, PerfilPublico, Post } from "@/lib/types";
@@ -31,6 +32,7 @@ export default function Comentarios({ post, aberto, fechar, aoMudar }: {
     e.preventDefault();
     const t = texto.trim();
     if (!t) return;
+    if (semConta("para comentar")) return;
     setEnviando(true);
     const { error } = await sb().from("post_comentarios").insert({ post_id: post.id, texto: t });
     setEnviando(false);
