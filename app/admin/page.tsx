@@ -508,7 +508,7 @@ function Aparencia({ f, setF }: { f: Partial<Config>; setF: (c: Partial<Config>)
     if (!arq) return;
     setEnviando(k);
     try {
-      const r = await enviarImagemOriginal(arq, "marca");
+      const r = await enviarImagemOriginal(arq, "posts/marca");
       if (k === "icone_url" && r.w && (r.w < 512 || Math.abs(r.w - r.h) > 4)) toast("Dica: o ícone fica melhor quadrado e com pelo menos 512 × 512 px.");
       setF({ ...f, [k]: r.url });
       toast("Imagem enviada. Toque em Salvar para aplicar.");
@@ -522,7 +522,7 @@ function Aparencia({ f, setF }: { f: Partial<Config>; setF: (c: Partial<Config>)
       <h3>Aparência</h3>
       <p className="muted peq">Logotipo, ícone do app instalado e a cor principal (botões, destaques e abas).</p>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-        {([["logo_url", "Logotipo", "PNG transparente ou SVG"], ["icone_url", "Ícone do app", "Quadrado, 512 × 512 px ou maior"]] as const).map(([k, titulo, dica]) => (
+        {([["logo_url", "Logotipo", "PNG com fundo transparente"], ["icone_url", "Ícone do app", "Quadrado, 512 × 512 px ou maior"]] as const).map(([k, titulo, dica]) => (
           <div key={k} className="card" style={{ padding: 10, display: "flex", flexDirection: "column", gap: 8, alignItems: "center", textAlign: "center" }}>
             <b className="peq">{titulo}</b>
             <div style={{ width: 96, height: 96, borderRadius: k === "icone_url" ? 22 : 12, background: k === "icone_url" ? f.icone_fundo || "#faf6ec" : "var(--cinza)", display: "grid", placeItems: "center", overflow: "hidden" }}>
@@ -531,7 +531,7 @@ function Aparencia({ f, setF }: { f: Partial<Config>; setF: (c: Partial<Config>)
             </div>
             <label className="btn sec peq" style={{ cursor: "pointer" }}>
               {enviando === k ? "Enviando…" : "Trocar"}
-              <input type="file" accept="image/png,image/svg+xml,image/webp,image/jpeg" hidden onChange={(e) => enviar(k, e)} />
+              <input type="file" accept="image/png,image/webp,image/jpeg" hidden onChange={(e) => enviar(k, e)} />
             </label>
             {f[k] && <button type="button" className="muted peq" style={{ background: "none", border: 0, textDecoration: "underline", cursor: "pointer" }} onClick={() => setF({ ...f, [k]: null })}>usar o padrão</button>}
             <span className="muted peq">{dica}</span>

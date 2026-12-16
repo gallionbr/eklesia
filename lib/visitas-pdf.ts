@@ -1,12 +1,12 @@
 // Relatório em PDF das visitas agendadas do evangelismo (A4 deitado).
-import { setorDe, type Ficha } from "./evangelismo";
+import { setorDe, type Ficha, type Setor } from "./evangelismo";
 import { logoNoPdf, logoRelatorio } from "./logo-relatorio";
 
 const TZ = "America/Fortaleza";
 const quando = (iso: string) => new Date(iso).toLocaleString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: TZ }).replace(".", "");
 const zap = (d?: string | null) => (d ? `(${d.slice(0, 2)}) ${d.slice(2, -4)}-${d.slice(-4)}` : "");
 
-export async function baixarPdfVisitas(lista: Ficha[], geradoPor: string, igreja = "Igreja") {
+export async function baixarPdfVisitas(lista: Ficha[], geradoPor: string, igreja = "Igreja", setores?: Setor[]) {
   const [{ jsPDF }, { default: autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
   const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
   const L = doc.internal.pageSize.getWidth();
@@ -23,7 +23,7 @@ export async function baixarPdfVisitas(lista: Ficha[], geradoPor: string, igreja
     startY: 84,
     head: [["Data e hora", "Pessoa", "Endereço", "Setor", "WhatsApp", "Pedido de oração", "Quem vai visitar"]],
     body: ord.length ? ord.map((f) => [
-      f.visita_em ? quando(f.visita_em) : "", f.quem || "Morador(a)", f.rua, f.setor === 0 ? "Outro" : `${f.setor} · ${setorDe(f.setor).nome}`,
+      f.visita_em ? quando(f.visita_em) : "", f.quem || "Morador(a)", f.rua, f.setor === 0 ? "Outro" : `${f.setor} · ${setorDe(f.setor, setores).nome}`,
       zap(f.whatsapp), f.pedido || "", f.visita_resp || "",
     ]) : [["Nenhuma visita agendada", "", "", "", "", "", ""]],
     headStyles: { fillColor: [40, 40, 40], textColor: 255, fontStyle: "bold" },
@@ -46,7 +46,7 @@ const SITUACAO: Record<string, string> = { novo: "Aguarda visita", agendado: "Vi
 const data = (d?: string | null) => (d ? new Date(d.length === 10 ? `${d}T12:00:00` : d).toLocaleDateString("pt-BR", { timeZone: TZ }) : "");
 
 /** Relatório completo: resumo e, para cada pessoa, os dados e o histórico de todas as visitas. */
-export async function baixarRelatorioCompleto(fichas: Ficha[], historico: Record<string, Encontro[]>, geradoPor: string, igreja = "Igreja") {
+export async function baixarRelatorioCompleto(fichas: Ficha[], historico: Record<string, Encontro[]>, geradoPor: string, igreja = "Igreja", setores?: Setor[]) {
   const [{ jsPDF }, { default: autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
   const doc = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
   const L = doc.internal.pageSize.getWidth(), A = doc.internal.pageSize.getHeight(), M = 40;
@@ -81,7 +81,7 @@ export async function baixarRelatorioCompleto(fichas: Ficha[], historico: Record
     doc.text(`${SITUACAO[f.status] || f.status} · ${vis.length} visita${vis.length === 1 ? "" : "s"}${vis.length ? ` · última em ${data(vis[0].visita_em)}` : ""}`, L - M, y, { align: "right" });
     const linhas: [string, string][] = [
       ["Endereço", f.rua],
-      ["Setor", f.setor === 0 ? "Outro" : `${f.setor} · ${setorDe(f.setor).nome}`],
+      ["Setor", f.setor === 0 ? "Outro" : `${f.setor} · ${setorDe(f.setor, setores).nome}`],
       ["WhatsApp", zap(f.whatsapp)],
       ["E-mail", f.email || ""],
       ["Pedido de oração", f.pedido || ""],

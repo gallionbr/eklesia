@@ -53,6 +53,7 @@ export interface Config {
   inicio?: Partial<import("./conteudo").InicioCfg> | null;
   participe?: Partial<import("./cartoes").TextosParticipe> | null;
   doacoes?: Partial<import("./doacoes").DoacoesCfg> | null;
+  evangelismo?: Partial<import("./evangelismo").EvCfg> | null;
 }
 
 export interface Banner {

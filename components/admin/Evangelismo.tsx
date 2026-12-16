@@ -6,7 +6,7 @@ import { sb, msgErro } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { dataHora } from "@/lib/format";
 import { baixarCSV } from "@/lib/planilha";
-import { OPCOES_SETOR, setorDe, linkConvite, type Ficha } from "@/lib/evangelismo";
+import { opcoesSetor, setorDe, linkConvite, evCfg, type Ficha } from "@/lib/evangelismo";
 import { Carregando, Vazio, toast } from "@/components/ui";
 import { nomeCurto } from "@/lib/igreja";
 
@@ -14,6 +14,7 @@ const STATUS: Record<Ficha["status"], string> = { novo: "Novo", agendado: "Visit
 
 export default function EvangelismoAdmin() {
   const { isAdmin, config } = useAuth();
+  const setores = evCfg(config).setores;
   const [fichas, setFichas] = useState<Ficha[] | null>(null);
   const [setor, setSetor] = useState(-1);   // -1 = todos; 0 = Outro
   const [status, setStatus] = useState<"" | Ficha["status"]>("");
@@ -44,7 +45,7 @@ export default function EvangelismoAdmin() {
     baixarCSV(`fichas-evangelismo-${new Date().toLocaleDateString("sv-SE")}.csv`, [
       ["Data", "Setor", "Trio", "Rua e número", "Quem atendeu", "WhatsApp", "Pedido de oração", "Aceita voltar", "Convite enviado", "Situação"],
       ...lista.map((f) => [
-        dataHora(f.criado_em), `${f.setor} ${setorDe(f.setor).nome}`, f.trio || "", f.rua, f.quem || "", f.whatsapp || "",
+        dataHora(f.criado_em), `${f.setor} ${setorDe(f.setor, setores).nome}`, f.trio || "", f.rua, f.quem || "", f.whatsapp || "",
         f.pedido || "", f.aceita_voltar == null ? "" : f.aceita_voltar ? "Sim" : "Não", f.convite_enviado ? "Sim" : "Não", STATUS[f.status],
       ]),
     ]);
@@ -65,7 +66,7 @@ export default function EvangelismoAdmin() {
       <div className="linha" style={{ flexWrap: "wrap", gap: 8 }}>
         <select className="aba" value={setor} onChange={(e) => setSetor(Number(e.target.value))} aria-label="Setor">
           <option value={-1}>Todos os setores</option>
-          {OPCOES_SETOR.map((x) => <option key={x.n} value={x.n}>{x.n === 0 ? "0 · Outro" : `Setor ${x.n} · ${x.nome}`}</option>)}
+          {opcoesSetor(setores).map((x) => <option key={x.n} value={x.n}>{x.n === 0 ? "0 · Outro" : `Setor ${x.n} · ${x.nome}`}</option>)}
         </select>
         <select className="aba" value={status} onChange={(e) => setStatus(e.target.value as "" | Ficha["status"])} aria-label="Situação">
           <option value="">Todas as situações</option>
@@ -74,7 +75,7 @@ export default function EvangelismoAdmin() {
         <button className="btn sec peq" onClick={planilha} disabled={!lista.length}><Download size={16} />Planilha</button>
       </div>
       {!lista.length ? <Vazio>Nenhuma ficha {total ? "com esse filtro" : "ainda. As fichas preenchidas em eklesia.international/evangelismo aparecem aqui"}.</Vazio> : lista.map((f) => {
-        const x = setorDe(f.setor);
+        const x = setorDe(f.setor, setores);
         const zap = f.whatsapp ? linkConvite(f.whatsapp, `Olá${f.quem ? `, ${f.quem.split(" ")[0]}` : ""}! Aqui é da ${nomeCurto(config)}, estivemos na sua casa. `) : "";
         return (
           <article key={f.id} className="card" style={{ borderLeft: `4px solid ${x?.cor || "var(--linha)"}`, display: "flex", flexDirection: "column", gap: 6 }}>

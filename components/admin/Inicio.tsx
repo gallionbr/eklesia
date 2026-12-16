@@ -115,7 +115,7 @@ function EditarBanner({ b, total, fechar, salvo }: { b: Partial<Banner> | null; 
     if (!arq) return;
     if (!arq.type.startsWith("image/")) return toast("Escolha uma imagem.");
     setEnviando(true);
-    try { setF({ ...f, imagem_url: (await enviarMidia(arq, "banners")).url }); }
+    try { setF({ ...f, imagem_url: (await enviarMidia(arq, "posts/banners")).url }); }
     catch (x) { toast(msgErro(x)); }
     finally { setEnviando(false); }
   }

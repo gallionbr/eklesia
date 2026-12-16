@@ -9,7 +9,7 @@ import { CalendarClock, CalendarX, Check, ClipboardList, Copy, FileDown, FileTex
 import { sb, msgErro } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { dataHora } from "@/lib/format";
-import { setorDe, linkConvite, type Ficha } from "@/lib/evangelismo";
+import { setorDe, linkConvite, evCfg, type Ficha } from "@/lib/evangelismo";
 import { paraISO, diaLocal, hora } from "@/lib/escala/texto";
 import AdicionarAgenda from "@/components/AdicionarAgenda";
 import { baixarPdfVisitas, baixarRelatorioCompleto, type Encontro } from "@/lib/visitas-pdf";
@@ -103,13 +103,13 @@ export default function Visitas() {
       </div>
 
       <div className="linha" style={{ justifyContent: "flex-end", marginBottom: 10 }}>
-        <button className="btn sec peq" disabled={!fichas} onClick={() => baixarRelatorioCompleto(fichas || [], historico, perfil?.nome || "", nomeCurto(config)).catch(() => toast("Não foi possível gerar o PDF."))}>
+        <button className="btn sec peq" disabled={!fichas} onClick={() => baixarRelatorioCompleto(fichas || [], historico, perfil?.nome || "", nomeCurto(config), evCfg(config).setores).catch(() => toast("Não foi possível gerar o PDF."))}>
           <FileText size={16} />Relatório completo (PDF)
         </button>
       </div>
       {aba === "agendadas" && !!lista.length && (
         <div className="linha" style={{ justifyContent: "flex-end", marginBottom: 10 }}>
-          <button className="btn sec peq" onClick={() => baixarPdfVisitas(lista, perfil?.nome || "", nomeCurto(config)).catch(() => toast("Não foi possível gerar o PDF."))}>
+          <button className="btn sec peq" onClick={() => baixarPdfVisitas(lista, perfil?.nome || "", nomeCurto(config), evCfg(config).setores).catch(() => toast("Não foi possível gerar o PDF."))}>
             <FileDown size={16} />Relatório em PDF
           </button>
         </div>
@@ -122,7 +122,7 @@ export default function Visitas() {
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           {lista.map((f) => {
-            const x = setorDe(f.setor);
+            const x = setorDe(f.setor, evCfg(config).setores);
             const zap = f.whatsapp ? linkConvite(f.whatsapp, `Olá${f.quem ? `, ${primeiro(f.quem)}` : ""}! Aqui é ${primeiro(perfil?.nome) || "da liderança"}, da ${nomeCurto(config)}. Estivemos na sua casa e você aceitou receber uma nova visita. `) : "";
             return (
               <article key={f.id} className="card" style={{ borderLeft: `4px solid ${x?.cor || "var(--linha)"}`, display: "flex", flexDirection: "column", gap: 6 }}>

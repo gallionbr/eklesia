@@ -48,7 +48,9 @@ export const SETOR_OUTRO: Setor = {
 };
 /** Opções de setor nas seleções: 0 · Outro e os 6 setores. */
 export const OPCOES_SETOR: Setor[] = [SETOR_OUTRO, ...SETORES];
-export const setorDe = (n: number): Setor => (n === 0 ? SETOR_OUTRO : SETORES.find((x) => x.n === n) || SETOR_OUTRO);
+export const opcoesSetor = (lista: Setor[] = SETORES): Setor[] => [SETOR_OUTRO, ...lista];
+export const setorDe = (n: number, lista: Setor[] = SETORES): Setor =>
+  (n === 0 ? SETOR_OUTRO : lista.find((x) => x.n === n) || { ...SETOR_OUTRO, n, nome: `Setor ${n}`, sub: "" });
 
 export const IGREJA = { lat: -2.5950788, lng: -44.2034945, placeId: "ChIJM9weMmGa9gcRVhFzQRj1drc" };
 export const MAPA = { lado: 922, centro: 461, raio: 419 };
@@ -75,11 +77,11 @@ export function meio(s: Setor): number {
   return (a + b) / 2;
 }
 /** Link do Google Maps no meio do setor, a ~300 m da igreja. */
-export function linkMapa(s: Setor): string {
+export function linkMapa(s: Setor, centro: { lat: number; lng: number } = IGREJA): string {
   const m = rad(meio(s));
   const km = 0.3;
-  const lat = IGREJA.lat + km * Math.cos(m) * 0.009044;
-  const lng = IGREJA.lng + km * Math.sin(m) * 0.008993;
+  const lat = centro.lat + km * Math.cos(m) * 0.009044;
+  const lng = centro.lng + km * Math.sin(m) * 0.008993;
   return `https://www.google.com/maps/@${lat.toFixed(5)},${lng.toFixed(5)},18z`;
 }
 export const linkIgreja = `https://www.google.com/maps/place/?q=place_id:${IGREJA.placeId}`;
@@ -91,9 +93,12 @@ export function normalizarZap(v: string): string {
   return d.length === 10 || d.length === 11 ? d : "";
 }
 
-export function mensagemConvite(nome: string): string {
+export const MENSAGEM_PADRAO = "Olá{, nome}! Foi uma alegria visitar sua casa hoje. Somos da Eklésia Ministério Internacional, aqui na Av. das Acerolas. Segue o convite para o nosso culto: será uma honra receber você e sua família! Deus abençoe.";
+
+/** Modelo do Painel: "{, nome}" vira ", Maria" (ou nada sem nome), "{nome}" o primeiro nome e "{igreja}" o nome curto. */
+export function mensagemConvite(nome: string, modelo = MENSAGEM_PADRAO, igreja = ""): string {
   const n = (nome || "").trim().split(/\s+/)[0];
-  return `Olá${n ? `, ${n}` : ""}! Foi uma alegria visitar sua casa hoje. Somos da Eklésia Ministério Internacional, aqui na Av. das Acerolas. Segue o convite para o nosso culto: será uma honra receber você e sua família! Deus abençoe.`;
+  return modelo.replace(/\{, ?nome\}/g, n ? `, ${n}` : "").replace(/\{nome\}/g, n).replace(/\{igreja\}/g, igreja);
 }
 
 export function linkConvite(zap: string, texto: string): string {
@@ -130,4 +135,72 @@ export interface Ficha {
   data_decisao?: string | null;
   membro_user_id?: string | null;
   visitado_em?: string | null;
+}
+
+// ───────── Página do evangelismo editável pelo Painel (config.evangelismo)
+export interface Passo { titulo: string; texto: string }
+export interface EvCfg {
+  titulo: string; sub: string; raio_txt: string; rodape: string;
+  mapa_url: string; convite_url: string; pdf_url: string;
+  /** raio do círculo em % da metade da imagem do mapa (padrão: 500 m = 419 de 461 px) */
+  raio_pct: number;
+  centro: { lat: number; lng: number };
+  mensagem: string;
+  como_funciona: Passo[];
+  setores: Setor[];
+}
+export const COMO_FUNCIONA_PADRAO: Passo[] = [
+  { titulo: "Um setor por trio", texto: "Com 6 trios, os 6 setores saem juntos e o raio de 500 m é coberto numa manhã. Cada trio fica com o mesmo setor por 4 semanas, para voltar às mesmas famílias." },
+  { titulo: "Na porta", texto: "Apresentar-se como da Eklésia, ali na Av. das Acerolas. Perguntar: \"Podemos orar pela sua família?\" Pedir o WhatsApp de quem atendeu." },
+  { titulo: "Ficha e convite", texto: "Preencher a ficha aqui na página (ou no papel), enviar a imagem do convite pelo WhatsApp e marcar a rua como visitada." },
+  { titulo: "Base na igreja", texto: "Quem não entrou num trio intercede durante a saída, recebe os trios na volta e ajuda a organizar os retornos." },
+];
+export const EV_PADRAO: EvCfg = {
+  titulo: "Evangelismo {igreja}",
+  sub: "Raio de 500 m ao redor da igreja · 6 setores, um para cada trio",
+  raio_txt: "até 500 m da igreja",
+  rodape: "Mapa: Google Maps (capturas de dez/2026). Eklésia Ministério Internacional · Av. das Acerolas, Vila Apaco, São Luís – MA",
+  mapa_url: "/evangelismo/mapa-ruas.jpg",
+  convite_url: CONVITE_IMG,
+  pdf_url: PDF_A4,
+  raio_pct: Math.round((MAPA.raio / MAPA.centro) * 1000) / 10,
+  centro: { lat: IGREJA.lat, lng: IGREJA.lng },
+  mensagem: MENSAGEM_PADRAO,
+  como_funciona: COMO_FUNCIONA_PADRAO,
+  setores: SETORES,
+};
+
+/** Junta o Painel com o padrão (campos vazios ficam com o padrão; setores inválidos são descartados). */
+export function evCfg(c?: { evangelismo?: Partial<EvCfg> | null } | null): EvCfg {
+  const e = (c?.evangelismo || {}) as Partial<EvCfg>;
+  const setores = (Array.isArray(e.setores) ? e.setores : []).filter((x) =>
+    x && Number.isInteger(x.n) && x.n >= 1 && x.n <= 12 && Array.isArray(x.a) && x.a.length === 2).map((x) => ({
+    ...x, nome: x.nome || `Setor ${x.n}`, sub: x.sub || "", cor: /^#[0-9a-f]{6}$/i.test(x.cor) ? x.cor : "#6b7280",
+    ref: Array.isArray(x.ref) ? x.ref : [], ruas: Array.isArray(x.ruas) ? x.ruas : [], nota: x.nota || "",
+  }));
+  const num = (v: unknown, d: number) => (typeof v === "number" && Number.isFinite(v) ? v : d);
+  return {
+    titulo: e.titulo ?? EV_PADRAO.titulo,
+    sub: e.sub ?? EV_PADRAO.sub,
+    raio_txt: e.raio_txt ?? EV_PADRAO.raio_txt,
+    rodape: e.rodape ?? EV_PADRAO.rodape,
+    mapa_url: e.mapa_url || EV_PADRAO.mapa_url,
+    convite_url: e.convite_url || EV_PADRAO.convite_url,
+    pdf_url: e.pdf_url ?? EV_PADRAO.pdf_url,
+    raio_pct: Math.min(100, Math.max(10, num(e.raio_pct, EV_PADRAO.raio_pct))),
+    centro: { lat: num(e.centro?.lat, IGREJA.lat), lng: num(e.centro?.lng, IGREJA.lng) },
+    mensagem: e.mensagem?.trim() || MENSAGEM_PADRAO,
+    como_funciona: Array.isArray(e.como_funciona) ? e.como_funciona.filter((p) => p && p.titulo) : COMO_FUNCIONA_PADRAO,
+    setores: setores.length ? setores : SETORES,
+  };
+}
+
+/** Fatia do setor para um raio em pixels (o mapa pode ter outro tamanho de círculo). */
+export function fatiaRaio(s: Setor, r: number): string {
+  const [a, b] = vao(s);
+  const c = MAPA.centro;
+  const p = (g: number): [number, number] => [c + r * Math.sin(rad(g)), c - r * Math.cos(rad(g))];
+  const [x1, y1] = p(a), [x2, y2] = p(b);
+  const grande = b - a > 180 ? 1 : 0;
+  return `M${c} ${c} L${x1.toFixed(1)} ${y1.toFixed(1)} A${r} ${r} 0 ${grande} 1 ${x2.toFixed(1)} ${y2.toFixed(1)} Z`;
 }

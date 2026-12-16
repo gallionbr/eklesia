@@ -64,11 +64,11 @@ export async function enviarMidia(file: File, pasta: string): Promise<Midia> {
   return { url: data.publicUrl, tipo: ehVideo ? "video" : "imagem", w, h };
 }
 
-/** Envia uma imagem sem converter (PNG com transparência, SVG, WebP): logotipo e ícone do app. */
+/** Envia uma imagem sem converter (PNG com transparência, WebP, JPG): logotipo, ícone, mapa. */
 export async function enviarImagemOriginal(file: File, pasta: string): Promise<{ url: string; w: number; h: number }> {
-  const tipos: Record<string, string> = { "image/png": "png", "image/svg+xml": "svg", "image/webp": "webp", "image/jpeg": "jpg" };
+  const tipos: Record<string, string> = { "image/png": "png", "image/webp": "webp", "image/jpeg": "jpg" };
   const ext = tipos[file.type];
-  if (!ext) throw new Error("Use uma imagem PNG, SVG, WebP ou JPG.");
+  if (!ext) throw new Error("Use uma imagem PNG, WebP ou JPG.");
   if (file.size > 3 * 1024 * 1024) throw new Error("Imagem muito grande (máximo 3 MB).");
   const { w, h } = await new Promise<{ w: number; h: number }>((ok) => {
     const u = URL.createObjectURL(file), i = new Image();
@@ -80,6 +80,16 @@ export async function enviarImagemOriginal(file: File, pasta: string): Promise<{
   const { error } = await sb().storage.from(BUCKET).upload(caminho, file, { contentType: file.type, cacheControl: "31536000" });
   if (error) throw error;
   return { url: sb().storage.from(BUCKET).getPublicUrl(caminho).data.publicUrl, w, h };
+}
+
+/** Envia um PDF (material para imprimir). */
+export async function enviarPdf(file: File, pasta: string): Promise<string> {
+  if (file.type !== "application/pdf") throw new Error("Escolha um arquivo PDF.");
+  if (file.size > 20 * 1024 * 1024) throw new Error("PDF muito grande (máximo 20 MB).");
+  const caminho = `${pasta}/${crypto.randomUUID()}.pdf`;
+  const { error } = await sb().storage.from(BUCKET).upload(caminho, file, { contentType: "application/pdf", cacheControl: "31536000" });
+  if (error) throw error;
+  return sb().storage.from(BUCKET).getPublicUrl(caminho).data.publicUrl;
 }
 
 /** Apaga do Storage os arquivos destas URLs públicas (ignora falhas). */

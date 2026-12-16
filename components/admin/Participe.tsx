@@ -116,7 +116,7 @@ function EditarCartao({ c, lista, fechar, salvo }: { c: Partial<Cartao> | null; 
     if (!arq) return;
     if (!arq.type.startsWith("image/")) return toast("Escolha uma imagem.");
     setEnviando(true);
-    try { setF({ ...f, foto_url: (await enviarMidia(arq, "cartoes")).url }); }
+    try { setF({ ...f, foto_url: (await enviarMidia(arq, "posts/cartoes")).url }); }
     catch (x) { toast(msgErro(x)); }
     finally { setEnviando(false); }
   }

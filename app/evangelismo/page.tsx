@@ -6,9 +6,19 @@ import Link from "next/link";
 import { Check, Copy, Download, ExternalLink, MapPin, MessageCircle, Shuffle, Users, ClipboardList } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import {
-  SETORES, SETOR_OUTRO, OPCOES_SETOR, setorDe, MAPA, CONVITE_IMG, PDF_A4, fatia, meio, ponto, linkMapa, linkIgreja,
+  SETOR_OUTRO, opcoesSetor, setorDe, MAPA, fatiaRaio, meio, ponto, linkMapa, evCfg,
   normalizarZap, mensagemConvite, linkConvite, planoTrios, type Setor,
 } from "@/lib/evangelismo";
+import { logoDe, nomeCurto } from "@/lib/igreja";
+import type { Config } from "@/lib/types";
+
+/** Configuração da página (Painel → Evangelismo) e o link "Ver a igreja". */
+function useEv() {
+  const { config } = useAuth();
+  const ev = evCfg(config);
+  const igreja = config?.maps_url || `https://www.google.com/maps/search/?api=1&query=${ev.centro.lat},${ev.centro.lng}`;
+  return { ev, config, igreja, nome: nomeCurto(config) };
+}
 import s from "./evangelismo.module.css";
 
 const ler = <T,>(k: string, d: T): T => {
@@ -18,20 +28,21 @@ const gravar = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.s
 
 export default function Evangelismo() {
   const { isLider } = useAuth();
+  const { ev, config, nome } = useEv();
   const [setor, setSetor] = useState(1);
   useEffect(() => { setSetor(ler("ev.setor", 1)); }, []);
   const escolher = (n: number) => { setSetor(n); gravar("ev.setor", n); };
-  const atual = setorDe(setor);
+  const atual = setorDe(setor, ev.setores);
 
   return (
     <main className={s.pagina}>
       <header className={s.topo}>
-        <Link href="/" aria-label="Voltar para o app da Eklésia" title="Voltar para o app" style={{ display: "inline-flex", flexShrink: 0 }}>
-          <img src="/logo.svg" alt="" width={36} height={58} />
+        <Link href="/" aria-label={`Voltar para o app da ${nome}`} title="Voltar para o app" style={{ display: "inline-flex", flexShrink: 0 }}>
+          <img src={logoDe(config as Partial<Config> | null)} alt="" height={58} style={{ width: "auto", maxWidth: 70, objectFit: "contain" }} />
         </Link>
         <div className="cresce">
-          <h1>Evangelismo Eklésia</h1>
-          <p className="muted">Raio de 500 m ao redor da igreja · 6 setores, um para cada trio</p>
+          <h1>{ev.titulo.replace(/\{igreja\}/g, nome)}</h1>
+          {ev.sub && <p className="muted">{ev.sub}</p>}
         </div>
       </header>
       <div className={s.acoes}>
@@ -39,14 +50,14 @@ export default function Evangelismo() {
         {isLider && <Link className="btn peq" href="/visitas"><ClipboardList size={16} />Visitas</Link>}
         {isLider && <Link className="btn sec peq" href="/evangelismo/fichas"><ClipboardList size={16} />Fichas recebidas</Link>}
         <a className="btn sec peq" href="#trios"><Users size={16} />Montar trios</a>
-        <a className="btn sec peq" href={PDF_A4} download><Download size={16} />PDF para imprimir (A4)</a>
+        {ev.pdf_url && <a className="btn sec peq" href={ev.pdf_url} download target="_blank" rel="noreferrer"><Download size={16} />PDF para imprimir (A4)</a>}
       </div>
 
       <section className={s.grade}>
         <Mapa setor={setor} escolher={escolher} />
         <div className={s.lado}>
           <div className={s.seletor}>
-            {[...SETORES, SETOR_OUTRO].map((x) => (
+            {[...ev.setores, SETOR_OUTRO].map((x) => (
               <button key={x.n} className={x.n === 0 ? s.outro : undefined} style={{ ["--c" as string]: x.cor }} aria-pressed={x.n === setor} onClick={() => escolher(x.n)}>
                 {x.n} · {x.nome}
               </button>
@@ -60,9 +71,7 @@ export default function Evangelismo() {
       <FichaCasa setor={setor} escolher={escolher} />
       <Trios />
       <ComoFunciona />
-      <p className="muted peq" style={{ textAlign: "center" }}>
-        Mapa: Google Maps (capturas de dez/2026). Eklésia Ministério Internacional · Av. das Acerolas, Vila Apaco, São Luís – MA
-      </p>
+      {ev.rodape && <p className="muted peq" style={{ textAlign: "center" }}>{ev.rodape}</p>}
     </main>
   );
 }
@@ -70,7 +79,9 @@ export default function Evangelismo() {
 /* ───────── Mapa com os setores por cima */
 function Mapa({ setor, escolher }: { setor: number; escolher: (n: number) => void }) {
   const [mostrar, setMostrar] = useState(true);
-  const { lado, centro, raio } = MAPA;
+  const { ev } = useEv();
+  const { lado, centro } = MAPA;
+  const raio = (centro * ev.raio_pct) / 100;
   return (
     <div className={s.mapaCaixa}>
       <div className={s.mapaTopo}>
@@ -78,14 +89,14 @@ function Mapa({ setor, escolher }: { setor: number; escolher: (n: number) => voi
         <label className={s.chk}><input type="checkbox" checked={mostrar} onChange={(e) => setMostrar(e.target.checked)} />Mostrar setores</label>
       </div>
       <div className={s.mapa}>
-        <img src="/evangelismo/mapa-ruas.jpg" width={lado} height={lado} alt="Mapa de ruas ao redor da igreja, com o raio de 500 metros" />
+        <img src={ev.mapa_url} width={lado} height={lado} alt="Mapa de ruas ao redor da igreja" />
         <svg viewBox={`0 0 ${lado} ${lado}`} aria-label="Setores de visitação">
-          {mostrar && SETORES.map((x) => {
+          {mostrar && ev.setores.map((x) => {
             const [lx, ly] = ponto(meio(x), raio * 0.86);
             const on = x.n === setor;
             return (
               <g key={x.n} className={s.fatia} onClick={() => escolher(x.n)} role="button" aria-label={`Setor ${x.n} ${x.nome}`}>
-                <path d={fatia(x)} fill={x.cor} fillOpacity={on ? 0.22 : 0.07} stroke={x.cor} strokeWidth={on ? 5 : 3} />
+                <path d={fatiaRaio(x, raio)} fill={x.cor} fillOpacity={on ? 0.22 : 0.07} stroke={x.cor} strokeWidth={on ? 5 : 3} />
                 <circle cx={lx} cy={ly} r={18} fill={x.cor} stroke="#fff" strokeWidth={2} />
                 <text x={lx} y={ly + 8} textAnchor="middle" className={s.num}>{x.n}</text>
               </g>
@@ -95,13 +106,14 @@ function Mapa({ setor, escolher }: { setor: number; escolher: (n: number) => voi
           <circle cx={centro} cy={centro} r={11} fill="#c8102e" stroke="#fff" strokeWidth={3} />
         </svg>
       </div>
-      <p className="muted peq">O círculo vermelho marca 500 m e o ponto vermelho é a igreja. Toque num setor para ver as ruas dele.</p>
+      <p className="muted peq">O círculo vermelho marca a área de visitação e o ponto vermelho é a igreja. Toque num setor para ver as ruas dele.</p>
     </div>
   );
 }
 
 /* ───────── Ruas do setor (marcadas neste aparelho) */
 function CartaoSetor({ s: x }: { s: Setor }) {
+  const { ev, igreja } = useEv();
   const [feitas, setFeitas] = useState<Record<string, boolean>>({});
   useEffect(() => { setFeitas(ler("ev.ruas", {})); }, []);
   const marcar = (k: string, v: boolean) => { const n = { ...feitas, [k]: v }; setFeitas(n); gravar("ev.ruas", n); };
@@ -114,18 +126,18 @@ function CartaoSetor({ s: x }: { s: Setor }) {
       <p>{x.nota}</p>
       <div className={s.linhaBtns}>
         <a className="btn sec" href="#ficha"><ClipboardList size={16} />Preencher a ficha</a>
-        <a className="btn sec" href={linkIgreja} target="_blank" rel="noreferrer"><ExternalLink size={16} />Ver a igreja</a>
+        <a className="btn sec" href={igreja} target="_blank" rel="noreferrer"><ExternalLink size={16} />Ver a igreja</a>
       </div>
     </div>
   );
   return (
     <div className={s.cartao} style={{ ["--c" as string]: x.cor }}>
       <h2>Setor {x.n} — {x.nome}</h2>
-      <p className="muted">{x.sub} · até 500 m da igreja</p>
-      <p className={s.rotulo}>Referências</p>
-      <div className={s.tags}>{x.ref.map((r) => <span key={r}>{r}</span>)}</div>
+      <p className="muted">{[x.sub, ev.raio_txt].filter(Boolean).join(" · ")}</p>
+      {x.ref.length > 0 && <><p className={s.rotulo}>Referências</p>
+      <div className={s.tags}>{x.ref.map((r) => <span key={r}>{r}</span>)}</div></>}
       <p className={s.rotulo}>Ruas — marque as visitadas ({total} de {x.ruas.length})</p>
-      <div className={s.barra}><i style={{ width: `${Math.round((total / x.ruas.length) * 100)}%` }} /></div>
+      <div className={s.barra}><i style={{ width: `${x.ruas.length ? Math.round((total / x.ruas.length) * 100) : 0}%` }} /></div>
       <ul className={s.ruas}>
         {x.ruas.map((r, i) => {
           const k = `${x.n}-${i}`;
@@ -134,11 +146,11 @@ function CartaoSetor({ s: x }: { s: Setor }) {
           );
         })}
       </ul>
-      <p className={s.rotulo}>Observação</p>
-      <p>{x.nota}</p>
+      {x.nota && <><p className={s.rotulo}>Observação</p>
+      <p>{x.nota}</p></>}
       <div className={s.linhaBtns}>
-        <a className={`btn ${s.btnCor}`} href={linkMapa(x)} target="_blank" rel="noreferrer"><MapPin size={16} />Abrir no Google Maps</a>
-        <a className="btn sec" href={linkIgreja} target="_blank" rel="noreferrer"><ExternalLink size={16} />Ver a igreja</a>
+        <a className={`btn ${s.btnCor}`} href={linkMapa(x, ev.centro)} target="_blank" rel="noreferrer"><MapPin size={16} />Abrir no Google Maps</a>
+        <a className="btn sec" href={igreja} target="_blank" rel="noreferrer"><ExternalLink size={16} />Ver a igreja</a>
       </div>
     </div>
   );
@@ -146,9 +158,10 @@ function CartaoSetor({ s: x }: { s: Setor }) {
 
 /* ───────── Imagem do convite */
 function ImagemConvite() {
+  const { ev, nome } = useEv();
   const [erro, setErro] = useState(false);
   if (erro) return <div className={s.semConvite}>A imagem do convite entra aqui</div>;
-  return <img className={s.convite} src={CONVITE_IMG} alt="Convite para o culto da Eklésia" onError={() => setErro(true)} />;
+  return <img className={s.convite} src={ev.convite_url} alt={`Convite para o culto da ${nome}`} onError={() => setErro(true)} />;
 }
 
 function Convite() {
@@ -165,6 +178,7 @@ function Convite() {
 interface Salva { id: string; chave: string; quem: string; whatsapp: string }
 
 function FichaCasa({ setor, escolher }: { setor: number; escolher: (n: number) => void }) {
+  const { ev, nome } = useEv();
   const [trio, setTrio] = useState("");
   const [rua, setRua] = useState("");
   const [quem, setQuem] = useState("");
@@ -199,7 +213,7 @@ function FichaCasa({ setor, escolher }: { setor: number; escolher: (n: number) =
       gravar("ev.trio", trio);
       const n = conta + 1; setConta(n); gravar("ev.conta", n);
       setSalva({ id: j.id, chave: j.chave, quem, whatsapp: zap });
-      setMsg(mensagemConvite(quem));
+      setMsg(mensagemConvite(quem, ev.mensagem, nome));
       setEnviado(false);
     } catch (err) {
       setErro((err as Error).message);
@@ -251,7 +265,7 @@ function FichaCasa({ setor, escolher }: { setor: number; escolher: (n: number) =
           <div className={s.duas}>
             <div className="campo"><span>Setor</span>
               <select value={setor} onChange={(e) => escolher(Number(e.target.value))}>
-                {OPCOES_SETOR.map((x) => <option key={x.n} value={x.n}>{x.n} · {x.nome} — {x.sub}</option>)}
+                {opcoesSetor(ev.setores).map((x) => <option key={x.n} value={x.n}>{x.n} · {x.nome} — {x.sub}</option>)}
               </select>
             </div>
             <div className="campo"><span>Trio (nomes)</span><input value={trio} onChange={(e) => setTrio(e.target.value)} maxLength={120} placeholder="Ex.: Ana, Bia e Carlos" /></div>
@@ -262,7 +276,7 @@ function FichaCasa({ setor, escolher }: { setor: number; escolher: (n: number) =
             <div className="campo"><span>WhatsApp com DDD</span><input value={zap} onChange={(e) => setZap(e.target.value)} inputMode="tel" maxLength={30} placeholder="(98) 9 0000-0000" aria-invalid={!zapOk} /></div>
           </div>
           {zap && (
-            <label className={s.chk}><input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} />A pessoa autorizou receber o convite e contato da Eklésia pelo WhatsApp</label>
+            <label className={s.chk}><input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} />A pessoa autorizou receber o convite e contato da {nome} pelo WhatsApp</label>
           )}
           <div className="campo"><span>Pedido de oração</span><textarea value={pedido} onChange={(e) => setPedido(e.target.value)} maxLength={600} /></div>
           <div className="campo"><span>Aceita nova visita?</span>
@@ -286,6 +300,8 @@ const embaralhar = <T,>(a: T[]) => { a = a.slice(); for (let i = a.length - 1; i
 const nomes = (t: string) => t.split("\n").map((x) => x.trim()).filter(Boolean);
 
 function Trios() {
+  const { ev } = useEv();
+  const SETORES = ev.setores;
   const [hm, setHm] = useState("");
   const [mm, setMm] = useState("");
   const [res, setRes] = useState<{ trios: Trio[]; base: string[] } | null>(null);
@@ -310,7 +326,7 @@ function Trios() {
     const l = res.trios.map((t, i) => { const x = SETORES[i % SETORES.length]; return `Trio ${i + 1} — Setor ${x.n} ${x.nome}: ${t.p.join(", ")}`; });
     if (res.base.length) l.push(`Base na igreja: ${res.base.join(", ")}`);
     return l.join("\n");
-  }, [res]);
+  }, [res, SETORES]);
 
   async function copiar() {
     try { await navigator.clipboard.writeText(texto); setAviso("Lista copiada — pode colar no grupo do WhatsApp."); }
@@ -360,12 +376,9 @@ function Trios() {
 
 /* ───────── Como funciona */
 function ComoFunciona() {
-  const itens = [
-    ["Um setor por trio", "Com 6 trios, os 6 setores saem juntos e o raio de 500 m é coberto numa manhã. Cada trio fica com o mesmo setor por 4 semanas, para voltar às mesmas famílias."],
-    ["Na porta", "Apresentar-se como da Eklésia, ali na Av. das Acerolas. Perguntar: \"Podemos orar pela sua família?\" Pedir o WhatsApp de quem atendeu."],
-    ["Ficha e convite", "Preencher a ficha aqui na página (ou no papel), enviar a imagem do convite pelo WhatsApp e marcar a rua como visitada."],
-    ["Base na igreja", "Quem não entrou num trio intercede durante a saída, recebe os trios na volta e ajuda a organizar os retornos."],
-  ];
+  const { ev, nome } = useEv();
+  const itens = ev.como_funciona.map((p) => [p.titulo, p.texto.replace(/\{igreja\}/g, nome)]);
+  if (!itens.length) return null;
   return (
     <section className={s.secao}>
       <h2>Como funciona</h2>
