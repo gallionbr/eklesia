@@ -21,6 +21,7 @@ import { Carregando, Campo, Folha, Topo, Vazio, toast } from "@/components/ui";
 import InicioAdmin from "@/components/admin/Inicio";
 import ParticipeAdmin from "@/components/admin/Participe";
 import TelaDoar from "@/components/admin/TelaDoar";
+import EvangelismoConfig from "@/components/admin/EvangelismoConfig";
 
 const ABAS = ["Resumo", "Doações", "Escalas", "Avisos", "Agenda", "Devocionais", "PGs", "Membros", "Oração", "Evangelismo", "Início", "Participe", "Igreja"] as const;
 type Aba = (typeof ABAS)[number];
@@ -68,7 +69,7 @@ export default function Admin() {
       {aba === "PGs" && <CelulasAdmin />}
       {aba === "Membros" && <Membros />}
       {aba === "Oração" && <PedidosAdmin />}
-      {aba === "Evangelismo" && <EvangelismoAdmin />}
+      {aba === "Evangelismo" && <><EvangelismoConfig /><EvangelismoAdmin /></>}
       {aba === "Início" && <InicioAdmin />}
       {aba === "Participe" && <ParticipeAdmin />}
       {aba === "Igreja" && <Igreja />}
@@ -433,7 +434,7 @@ function Igreja() {
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
     setSalvando(true);
-    const { id: _id, capas: _capas, video_tipos: _vt, inicio: _ini, participe: _par, doacoes: _doa, ...resto } = f as Config; // eslint-disable-line @typescript-eslint/no-unused-vars
+    const { id: _id, capas: _capas, video_tipos: _vt, inicio: _ini, participe: _par, doacoes: _doa, evangelismo: _ev, ...resto } = f as Config; // eslint-disable-line @typescript-eslint/no-unused-vars
     const dados = Object.fromEntries(Object.entries(resto).map(([k, val]) => [k, typeof val === "string" ? val.trim() || null : val]));
     const { error } = await sb().from("config").update({
       ...dados, nome_igreja: f.nome_igreja?.trim() || "Igreja",
