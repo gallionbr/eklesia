@@ -8,6 +8,7 @@ import { dataCurta, hojeISO } from "@/lib/format";
 import { Carregando, Folha, Topo, toast } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { nomeCurto } from "@/lib/igreja";
+import OuvirBiblia from "@/components/OuvirBiblia";
 
 const CHAVE = "eklesia:biblia";
 
@@ -23,6 +24,7 @@ export default function Biblia() {
   const [erro, setErro] = useState("");
   const [escolher, setEscolher] = useState<"livro" | "cap" | null>(null);
   const [alvo, setAlvo] = useState<number | null>(null);
+  const [lendo, setLendo] = useState<number | null>(null);
 
   useEffect(() => {
     try {
@@ -44,9 +46,14 @@ export default function Biblia() {
     setVersos(null); setErro("");
     try { localStorage.setItem(CHAVE, JSON.stringify({ l: livroI, c: cap })); } catch {}
     lerCapitulo(LIVROS[livroI], cap).then(setVersos).catch((e) => setErro(e.message));
-    window.scrollTo({ top: 0 });
+    if (lendo === null) window.scrollTo({ top: 0 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aba, livroI, cap]);
+
+  // Versículo sendo lido em voz alta: destaca e mantém à vista.
+  useEffect(() => {
+    if (lendo) document.getElementById(`v${lendo}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [lendo]);
 
   useEffect(() => {
     if (versos && alvo) setTimeout(() => document.getElementById(`v${alvo}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 150);
@@ -119,12 +126,15 @@ export default function Biblia() {
             <button className="btn sec" onClick={() => setEscolher("cap")}>Cap. {cap}<ChevronDown size={16} /></button>
           </div>
 
+          <OuvirBiblia titulo={`${livro.nome}, capítulo ${cap}`} versos={versos} aoVersiculo={setLendo}
+            aoTerminar={() => { if (livroI === LIVROS.length - 1 && cap === livro.caps) return false; mover(1); return true; }} />
+
           <article className="card">
             <h2 style={{ marginBottom: 12 }}>{livro.nome} {cap}</h2>
             {erro ? <p className="erro">{erro}</p> : versos === null ? <Carregando /> : (
               <p className="texto-biblico">
                 {versos.map((v) => (
-                  <span key={v.verse} id={`v${v.verse}`} className={v.verse === alvo ? "versiculo-alvo" : undefined}><sup>{v.verse}</sup>{v.text} </span>
+                  <span key={v.verse} id={`v${v.verse}`} className={v.verse === lendo ? "versiculo-lendo" : v.verse === alvo ? "versiculo-alvo" : undefined}><sup>{v.verse}</sup>{v.text} </span>
                 ))}
               </p>
             )}
