@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Home, Hand, MonitorPlay, Heart, Users, Image as ImageIcon, CircleDashed, MessageCircleHeart, LogIn, UserPlus } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { cssTema, logoDe, nomeCurto } from "@/lib/igreja";
+import { definirLogoRelatorio } from "@/lib/logo-relatorio";
 import { Folha, Toaster } from "./ui";
 import { configurado } from "@/lib/supabase";
 
@@ -28,13 +30,21 @@ const ABAS = [
 ];
 
 export default function AppShell({ children }: { children: ReactNode }) {
-  const { carregando, session, perfil, isLider } = useAuth();
+  const { carregando, session, perfil, isLider, config } = useAuth();
   const path = usePathname() || "/";
   const router = useRouter();
   const publica = PUBLICAS.includes(path);
   const precisaConta = soMembros(path);
   const [criar, setCriar] = useState(false);
   const [convite, setConvite] = useState<string | null>(null);
+
+  // Cores e logotipo da igreja (Painel → Igreja): aplica na hora, sem esperar o cache do servidor.
+  useEffect(() => {
+    if (!config) return;
+    const el = document.getElementById("tema-igreja");
+    if (el) el.textContent = cssTema(config);
+    definirLogoRelatorio(config.logo_url || null);
+  }, [config]);
 
   // Ação que precisa de conta, feita por visitante: convida para entrar ou criar conta.
   useEffect(() => {
@@ -120,7 +130,8 @@ function SemConfig() {
   return (
     <div className="centro">
       <div className="card" style={{ maxWidth: 420 }}>
-        <img src="/logo.svg" alt="Eklésia" width={72} height={116} style={{ display: "block", margin: "0 auto 12px" }} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo.svg" alt="" width={72} height={116} style={{ display: "block", margin: "0 auto 12px" }} />
         <h2 style={{ textAlign: "center" }}>Quase lá</h2>
         <p className="muted" style={{ marginTop: 8 }}>
           Defina <b>NEXT_PUBLIC_SUPABASE_URL</b> e <b>NEXT_PUBLIC_SUPABASE_ANON_KEY</b> nas variáveis de ambiente

@@ -64,6 +64,24 @@ export async function enviarMidia(file: File, pasta: string): Promise<Midia> {
   return { url: data.publicUrl, tipo: ehVideo ? "video" : "imagem", w, h };
 }
 
+/** Envia uma imagem sem converter (PNG com transparência, SVG, WebP): logotipo e ícone do app. */
+export async function enviarImagemOriginal(file: File, pasta: string): Promise<{ url: string; w: number; h: number }> {
+  const tipos: Record<string, string> = { "image/png": "png", "image/svg+xml": "svg", "image/webp": "webp", "image/jpeg": "jpg" };
+  const ext = tipos[file.type];
+  if (!ext) throw new Error("Use uma imagem PNG, SVG, WebP ou JPG.");
+  if (file.size > 3 * 1024 * 1024) throw new Error("Imagem muito grande (máximo 3 MB).");
+  const { w, h } = await new Promise<{ w: number; h: number }>((ok) => {
+    const u = URL.createObjectURL(file), i = new Image();
+    i.onload = () => { ok({ w: i.naturalWidth, h: i.naturalHeight }); URL.revokeObjectURL(u); };
+    i.onerror = () => { ok({ w: 0, h: 0 }); URL.revokeObjectURL(u); };
+    i.src = u;
+  });
+  const caminho = `${pasta}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await sb().storage.from(BUCKET).upload(caminho, file, { contentType: file.type, cacheControl: "31536000" });
+  if (error) throw error;
+  return { url: sb().storage.from(BUCKET).getPublicUrl(caminho).data.publicUrl, w, h };
+}
+
 /** Apaga do Storage os arquivos destas URLs públicas (ignora falhas). */
 export async function apagarArquivos(urls: (string | null | undefined)[]) {
   const marca = `/object/public/${BUCKET}/`;

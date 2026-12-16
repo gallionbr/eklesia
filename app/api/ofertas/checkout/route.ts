@@ -59,7 +59,7 @@ export async function POST(req: Request) {
       minutesToExpire: 60,
       externalReference: referencia,
       callback: { successUrl: `${SITE}/ofertas?pago=1`, cancelUrl: `${SITE}/ofertas`, expiredUrl: `${SITE}/ofertas` },
-      items: [{ name: `${NOMES[tipo]} - Eklésia`, quantity: 1, value: centavos / 100 }],
+      items: [{ name: `${NOMES[tipo]}`, quantity: 1, value: centavos / 100 }],
       ...(splits.length ? { splits } : {}),
     });
     const base = env.asaasUrl.includes("sandbox") ? "https://sandbox.asaas.com" : "https://asaas.com";

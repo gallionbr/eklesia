@@ -10,6 +10,7 @@ import type { Contagem, PerfilPublico, Post } from "@/lib/types";
 import Avatar from "./Avatar";
 import Comentarios from "./Comentarios";
 import { Folha, toast } from "./ui";
+import { logoDe, nomeCompleto, nomeCurto } from "@/lib/igreja";
 
 const PAPEL = { admin: "Liderança", lider: "Líder", tesoureiro: "", membro: "" } as const;
 
@@ -28,7 +29,7 @@ export default function PostCard({ post, autor, contagem, aoApagar, comentariosA
   const [legendaToda, setLegendaToda] = useState(false);
   const ultimoToque = useRef(0);
 
-  const nome = post.como_igreja ? config?.nome_igreja || "Igreja Eklésia" : autor?.nome || "Liderança";
+  const nome = post.como_igreja ? nomeCompleto(config) : autor?.nome || "Liderança";
   const sub = post.como_igreja ? "" : autor ? PAPEL[autor.papel] : "";
   const podeApagar = post.autor_id === perfil?.id || isAdmin;
   const proporcaoBase = proporcao(post.midias[0]);

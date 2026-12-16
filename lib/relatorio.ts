@@ -58,7 +58,7 @@ function linhasResumo(r: Relatorio): [string, number | null][] {
       [`Pix para ${r.nome} (transferido)`, -r.transferido] as [string, number],
       ...(r.aguardando ? [[`Pix para ${r.nome} (aguardando aprovação)`, -r.aguardando] as [string, number]] : []),
     ]),
-    ["Fica na conta da Eklésia", s.ficaNaIgreja],
+    ["Fica na conta da igreja", s.ficaNaIgreja],
     ["", null],
     ["Repasse 45% simulado (não transferido)", s.repasseSimulado],
     ["Repasse 45% recusado / com erro", s.repasseErro],
@@ -77,7 +77,7 @@ function baixar(blob: Blob, nome: string) {
 export async function baixarExcel(r: Relatorio) {
   const { default: ExcelJS } = await import("exceljs");
   const wb = new ExcelJS.Workbook();
-  wb.creator = "App Eklésia";
+  wb.creator = `App ${r.igreja}`;
   wb.created = new Date(r.geradoEm);
   const MOEDA = '"R$" #,##0.00;[Red]-"R$" #,##0.00';
   const cab = (ws: import("exceljs").Worksheet) => {
@@ -160,7 +160,7 @@ export async function baixarExcel(r: Relatorio) {
     { header: "Cobrança (Asaas)", key: "id", width: 24 },
   ];
   for (const e of r.entradas) {
-    ent.addRow({ ...e, redeNome: (r.porRede || []).find((x) => x.rede === e.rede)?.nome || (e.rede === "geral" ? "Eklésia (geral)" : ""), data: dataBR(e.data), bruto: reais(e.bruto), taxa: reais(e.taxa), liquido: reais(e.liquido), split: reais(e.split) });
+    ent.addRow({ ...e, redeNome: (r.porRede || []).find((x) => x.rede === e.rede)?.nome || (e.rede === "geral" ? `${r.igreja} (geral)` : ""), data: dataBR(e.data), bruto: reais(e.bruto), taxa: reais(e.taxa), liquido: reais(e.liquido), split: reais(e.split) });
   }
   ["bruto", "taxa", "liquido", "split"].forEach((k) => (ent.getColumn(k).numFmt = MOEDA));
   cab(ent);
@@ -214,7 +214,7 @@ export async function baixarPDF(r: Relatorio) {
   doc.text(`Período: ${dataBR(r.periodo.inicio)} a ${dataBR(r.periodo.fim)}  ·  ${r.resumo.entradas} recebimentos`, 40, 64);
   doc.text(`Gerado em ${new Date(r.geradoEm).toLocaleString("pt-BR", { timeZone: "America/Fortaleza" })} por ${r.geradoPor}`, 40, 78);
 
-  const negrito = new Set(["Entrada geral (bruto)", "Entrada líquida", "Fica na conta da Eklésia"]);
+  const negrito = new Set(["Entrada geral (bruto)", "Entrada líquida", "Fica na conta da igreja"]);
   autoTable(doc, {
     startY: 92, margin: { left: 40, right: larg / 2 },
     head: [["Resumo", "Valor"]],
@@ -315,7 +315,7 @@ export async function baixarPDF(r: Relatorio) {
   for (let i = 1; i <= n; i++) {
     doc.setPage(i);
     doc.setFont("helvetica", "normal").setFontSize(8).setTextColor(130);
-    doc.text(`Eklésia · Relatório de recebimentos · página ${i} de ${n}`, 40, doc.internal.pageSize.getHeight() - 20);
+    doc.text(`${r.igreja} · Relatório de recebimentos · página ${i} de ${n}`, 40, doc.internal.pageSize.getHeight() - 20);
   }
   doc.save(nomeArquivo(r, "pdf"));
 }

@@ -5,6 +5,7 @@ import { Play, Radio, ExternalLink } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { Carregando, Vazio } from "@/components/ui";
 import BarraTopo from "@/components/BarraTopo";
+import { logoDe, nomeCompleto, nomeCurto } from "@/lib/igreja";
 
 interface Video { id: string; titulo: string; publicado: string; capa: string; descricao: string; views: number; tipo: "culto" | "mensagem" | "missoes" | "louvor" | "outro" }
 interface Dados { url?: string; aoVivo?: string | null; videos: Video[]; erro?: string }
@@ -61,7 +62,7 @@ export default function Assistir() {
       <BarraTopo />
       <header className="doacao-topo">
         <h1>Assistir</h1>
-        <p className="sub">Cultos, pregações e louvor da Eklésia</p>
+        <p className="sub">Cultos, pregações e louvor da {nomeCurto(config)}</p>
       </header>
 
       {!d && <Carregando />}

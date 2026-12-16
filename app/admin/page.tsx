@@ -15,7 +15,8 @@ import DizimoAdmin from "@/components/admin/Dizimo";
 import EscalasAdmin from "@/components/admin/Escalas";
 import EvangelismoAdmin from "@/components/admin/Evangelismo";
 import { ITENS_MENU, type ChaveMenu } from "@/components/MenuCards";
-import { apagarArquivos, enviarMidia } from "@/lib/midia";
+import { apagarArquivos, enviarImagemOriginal, enviarMidia } from "@/lib/midia";
+import { clarear, tintaSobre } from "@/lib/igreja";
 import { Carregando, Campo, Folha, Topo, Vazio, toast } from "@/components/ui";
 
 const ABAS = ["Resumo", "Doações", "Escalas", "Avisos", "Agenda", "Devocionais", "PGs", "Membros", "Oração", "Evangelismo", "Igreja"] as const;
@@ -429,10 +430,17 @@ function Igreja() {
     setSalvando(true);
     const { id: _id, capas: _capas, ...resto } = f as Config; // eslint-disable-line @typescript-eslint/no-unused-vars
     const dados = Object.fromEntries(Object.entries(resto).map(([k, val]) => [k, typeof val === "string" ? val.trim() || null : val]));
-    const { error } = await sb().from("config").update({ ...dados, nome_igreja: f.nome_igreja?.trim() || "Igreja Eklésia", atualizado_em: new Date().toISOString() }).eq("id", 1);
+    const { error } = await sb().from("config").update({
+      ...dados, nome_igreja: f.nome_igreja?.trim() || "Igreja",
+      cor_primaria: f.cor_primaria || "#c94a14", icone_fundo: f.icone_fundo || "#faf6ec",
+      atualizado_em: new Date().toISOString(),
+    }).eq("id", 1);
     setSalvando(false);
     if (error) return toast(msgErro(error));
     await recarregar();
+    // Nome, ícones e manifest do app instalado se atualizam no servidor.
+    const { data: ses } = await sb().auth.getSession();
+    fetch("/api/admin/revalidar", { method: "POST", headers: { Authorization: `Bearer ${ses.session?.access_token || ""}` } }).catch(() => {});
     toast("Dados da igreja salvos");
   }
 
@@ -440,13 +448,15 @@ function Igreja() {
     <form className="form" onSubmit={salvar}>
       <div className="card form">
         <h3>Igreja</h3>
-        <Campo rotulo="Nome"><input value={v("nome_igreja")} onChange={set("nome_igreja")} required /></Campo>
+        <Campo rotulo="Nome completo"><input value={v("nome_igreja")} onChange={set("nome_igreja")} required placeholder="Ex.: Igreja Batista Central" /></Campo>
+        <Campo rotulo="Nome curto (usado nos textos e no ícone do app)"><input value={v("nome_curto")} onChange={set("nome_curto")} maxLength={30} placeholder="Ex.: Central" /></Campo>
         <Campo rotulo="Slogan"><input value={v("slogan")} onChange={set("slogan")} /></Campo>
         <Campo rotulo="Endereço"><input value={v("endereco")} onChange={set("endereco")} /></Campo>
         <Campo rotulo="Link do Google Maps"><input value={v("maps_url")} onChange={set("maps_url")} type="url" placeholder="https://maps.app.goo.gl/…" /></Campo>
         <Campo rotulo="Horários dos cultos"><textarea value={v("horarios_culto")} onChange={set("horarios_culto")} rows={3} /></Campo>
         <Campo rotulo="Quem somos (aparece no perfil da igreja)"><textarea value={v("bio")} onChange={set("bio")} rows={4} maxLength={1500} /></Campo>
       </div>
+      <Aparencia f={f} setF={setF} />
       <CapasMenu />
       <div className="card form">
         <h3>Transmissão ao vivo</h3>
@@ -462,6 +472,14 @@ function Igreja() {
         <Campo rotulo="Instagram"><input value={v("instagram")} onChange={set("instagram")} placeholder="@igrejaeklesia" /></Campo>
         <Campo rotulo="YouTube (link)"><input value={v("youtube")} onChange={set("youtube")} type="url" /></Campo>
         <Campo rotulo="WhatsApp da secretaria"><input value={v("whatsapp")} onChange={set("whatsapp")} inputMode="tel" placeholder="5585999999999" /></Campo>
+        <Campo rotulo="Facebook (link)"><input value={v("facebook")} onChange={set("facebook")} type="url" placeholder="https://facebook.com/…" /></Campo>
+        <Campo rotulo="Site"><input value={v("site")} onChange={set("site")} type="url" placeholder="https://…" /></Campo>
+        <Campo rotulo="E-mail de contato"><input value={v("email_contato")} onChange={set("email_contato")} type="email" /></Campo>
+      </div>
+      <div className="card form">
+        <h3>Dados da instituição</h3>
+        <Campo rotulo="CNPJ"><input value={v("cnpj")} onChange={set("cnpj")} inputMode="numeric" placeholder="00.000.000/0000-00" /></Campo>
+        <Campo rotulo="E-mail do PayPal (doações do exterior)"><input value={v("paypal_email")} onChange={set("paypal_email")} type="email" placeholder="Deixe vazio para não oferecer PayPal" /></Campo>
       </div>
       <div className="card form">
         <h3>Pix para dízimos e ofertas</h3>
@@ -473,6 +491,60 @@ function Igreja() {
       </div>
       <button className="btn bloco" disabled={salvando}>{salvando ? "Salvando…" : "Salvar"}</button>
     </form>
+  );
+}
+
+/* ───────── Aparência: logotipo, ícone do app e cores */
+function Aparencia({ f, setF }: { f: Partial<Config>; setF: (c: Partial<Config>) => void }) {
+  const [enviando, setEnviando] = useState<"logo_url" | "icone_url" | null>(null);
+  async function enviar(k: "logo_url" | "icone_url", e: React.ChangeEvent<HTMLInputElement>) {
+    const arq = e.target.files?.[0];
+    e.target.value = "";
+    if (!arq) return;
+    setEnviando(k);
+    try {
+      const r = await enviarImagemOriginal(arq, "marca");
+      if (k === "icone_url" && r.w && (r.w < 512 || Math.abs(r.w - r.h) > 4)) toast("Dica: o ícone fica melhor quadrado e com pelo menos 512 × 512 px.");
+      setF({ ...f, [k]: r.url });
+      toast("Imagem enviada. Toque em Salvar para aplicar.");
+    } catch (err) { toast(msgErro(err)); }
+    finally { setEnviando(null); }
+  }
+  const cor = f.cor_primaria || "#c94a14";
+  const corEsc = f.cor_primaria_escuro || clarear(cor);
+  return (
+    <div className="card form">
+      <h3>Aparência</h3>
+      <p className="muted peq">Logotipo, ícone do app instalado e a cor principal (botões, destaques e abas).</p>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+        {([["logo_url", "Logotipo", "PNG transparente ou SVG"], ["icone_url", "Ícone do app", "Quadrado, 512 × 512 px ou maior"]] as const).map(([k, titulo, dica]) => (
+          <div key={k} className="card" style={{ padding: 10, display: "flex", flexDirection: "column", gap: 8, alignItems: "center", textAlign: "center" }}>
+            <b className="peq">{titulo}</b>
+            <div style={{ width: 96, height: 96, borderRadius: k === "icone_url" ? 22 : 12, background: k === "icone_url" ? f.icone_fundo || "#faf6ec" : "var(--cinza)", display: "grid", placeItems: "center", overflow: "hidden" }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={(f[k] as string) || (k === "logo_url" ? "/logo.svg" : "/icones/192.png")} alt="" style={{ maxWidth: k === "icone_url" ? "100%" : 80, maxHeight: k === "icone_url" ? "100%" : 80, objectFit: "contain" }} />
+            </div>
+            <label className="btn sec peq" style={{ cursor: "pointer" }}>
+              {enviando === k ? "Enviando…" : "Trocar"}
+              <input type="file" accept="image/png,image/svg+xml,image/webp,image/jpeg" hidden onChange={(e) => enviar(k, e)} />
+            </label>
+            {f[k] && <button type="button" className="muted peq" style={{ background: "none", border: 0, textDecoration: "underline", cursor: "pointer" }} onClick={() => setF({ ...f, [k]: null })}>usar o padrão</button>}
+            <span className="muted peq">{dica}</span>
+          </div>
+        ))}
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, alignItems: "end" }}>
+        <Campo rotulo="Cor principal"><input type="color" value={cor} onChange={(e) => setF({ ...f, cor_primaria: e.target.value })} style={{ height: 44, padding: 4 }} /></Campo>
+        <Campo rotulo="Modo escuro"><input type="color" value={corEsc} onChange={(e) => setF({ ...f, cor_primaria_escuro: e.target.value })} style={{ height: 44, padding: 4 }} /></Campo>
+        <Campo rotulo="Fundo ícone"><input type="color" value={f.icone_fundo || "#faf6ec"} onChange={(e) => setF({ ...f, icone_fundo: e.target.value })} style={{ height: 44, padding: 4 }} /></Campo>
+      </div>
+      <div className="linha" style={{ gap: 8, flexWrap: "wrap" }}>
+        <span className="btn peq" style={{ background: cor, color: tintaSobre(cor), pointerEvents: "none" }}>Botão (claro)</span>
+        <span className="btn peq" style={{ background: corEsc, color: tintaSobre(corEsc), pointerEvents: "none" }}>Botão (escuro)</span>
+        {f.cor_primaria_escuro && <button type="button" className="muted peq" style={{ background: "none", border: 0, textDecoration: "underline", cursor: "pointer" }} onClick={() => setF({ ...f, cor_primaria_escuro: null })}>escuro automático</button>}
+      </div>
+      <p className="muted peq">Depois de salvar, quem tem o app instalado vê o ícone e o nome novos na próxima vez que o celular atualizar o app (pode levar alguns dias no iPhone; reinstalar aplica na hora).</p>
+    </div>
   );
 }
 

@@ -26,14 +26,14 @@ export async function POST(req: Request) {
   const centavos = Math.round(Number(b.valorCentavos));
   if (!Number.isFinite(centavos) || centavos < MINIMO) return NextResponse.json({ erro: "O valor mínimo é R$ 5,00." }, { status: 400 });
   if (centavos > MAXIMO) return NextResponse.json({ erro: "Para valores acima de R$ 50.000, fale com a secretaria." }, { status: 400 });
-  if (b.estrangeiro) return NextResponse.json({ erro: "Doações do exterior: PayPal call@eklesia.international", precisaDados: true }, { status: 400 });
+  if (b.estrangeiro) return NextResponse.json({ erro: "Doações do exterior: use o PayPal indicado no app.", precisaDados: true }, { status: 400 });
 
   try {
     const customer = a ? await garantirCliente(a.db, a.u, b) : await clienteVisitante(b);
     const s = await montarSplit(db, tipo, centavos, a ? a.u.id : "anon");
     if ("erro" in s) return NextResponse.json({ erro: s.erro }, { status: 503 });
     return NextResponse.json(await criarCobranca({
-      customer, forma: b.forma, centavos, descricao: `${NOMES_DOACAO[tipo]} - Eklésia (app)`, referencia: s.referencia, split: s.split,
+      customer, forma: b.forma, centavos, descricao: `${NOMES_DOACAO[tipo]} (app)`, referencia: s.referencia, split: s.split,
     }));
   } catch (e) {
     if (e instanceof PrecisaDados) return NextResponse.json({ precisaDados: true, nome: e.nome, erro: e.message || undefined }, { status: e.message ? 400 : 409 });

@@ -14,6 +14,7 @@ import { paraISO, diaLocal, hora } from "@/lib/escala/texto";
 import AdicionarAgenda from "@/components/AdicionarAgenda";
 import { baixarPdfVisitas, baixarRelatorioCompleto, type Encontro } from "@/lib/visitas-pdf";
 import { Campo, Carregando, Folha, Topo, Vazio, toast } from "@/components/ui";
+import { logoDe, nomeCompleto, nomeCurto } from "@/lib/igreja";
 
 type Aba = "aguardando" | "agendadas" | "feitas" | "membros";
 const CAMPOS = "id, criado_em, setor, trio, rua, quem, whatsapp, pedido, aceita_voltar, consentiu, convite_enviado, status, obs_lideranca, visita_em, visita_resp, visita_resp_ids, visitado_em, email, membro, data_decisao, membro_user_id";
@@ -22,7 +23,7 @@ const mapa = (rua: string) => `https://www.google.com/maps/search/?api=1&query=$
 const primeiro = (n?: string | null) => (n || "").trim().split(/\s+/)[0];
 
 export default function Visitas() {
-  const { carregando, isLider, perfil } = useAuth();
+  const { carregando, isLider, perfil, config } = useAuth();
   const [fichas, setFichas] = useState<Ficha[] | null>(null);
   const [aba, setAba] = useState<Aba>("aguardando");
   useEffect(() => {   // ?aba=agendadas (link das notificações)
@@ -102,13 +103,13 @@ export default function Visitas() {
       </div>
 
       <div className="linha" style={{ justifyContent: "flex-end", marginBottom: 10 }}>
-        <button className="btn sec peq" disabled={!fichas} onClick={() => baixarRelatorioCompleto(fichas || [], historico, perfil?.nome || "").catch(() => toast("Não foi possível gerar o PDF."))}>
+        <button className="btn sec peq" disabled={!fichas} onClick={() => baixarRelatorioCompleto(fichas || [], historico, perfil?.nome || "", nomeCurto(config)).catch(() => toast("Não foi possível gerar o PDF."))}>
           <FileText size={16} />Relatório completo (PDF)
         </button>
       </div>
       {aba === "agendadas" && !!lista.length && (
         <div className="linha" style={{ justifyContent: "flex-end", marginBottom: 10 }}>
-          <button className="btn sec peq" onClick={() => baixarPdfVisitas(lista, perfil?.nome || "").catch(() => toast("Não foi possível gerar o PDF."))}>
+          <button className="btn sec peq" onClick={() => baixarPdfVisitas(lista, perfil?.nome || "", nomeCurto(config)).catch(() => toast("Não foi possível gerar o PDF."))}>
             <FileDown size={16} />Relatório em PDF
           </button>
         </div>
@@ -122,7 +123,7 @@ export default function Visitas() {
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           {lista.map((f) => {
             const x = setorDe(f.setor);
-            const zap = f.whatsapp ? linkConvite(f.whatsapp, `Olá${f.quem ? `, ${primeiro(f.quem)}` : ""}! Aqui é ${primeiro(perfil?.nome) || "da liderança"}, da Eklésia. Estivemos na sua casa e você aceitou receber uma nova visita. `) : "";
+            const zap = f.whatsapp ? linkConvite(f.whatsapp, `Olá${f.quem ? `, ${primeiro(f.quem)}` : ""}! Aqui é ${primeiro(perfil?.nome) || "da liderança"}, da ${nomeCurto(config)}. Estivemos na sua casa e você aceitou receber uma nova visita. `) : "";
             return (
               <article key={f.id} className="card" style={{ borderLeft: `4px solid ${x?.cor || "var(--linha)"}`, display: "flex", flexDirection: "column", gap: 6 }}>
                 <div className="linha" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 6 }}>
@@ -313,7 +314,7 @@ function Cadastro({ f, fechar, salvar }: { f: Ficha; fechar: () => void; salvar:
 
         <label className="card linha" style={{ gap: 10, padding: 12, cursor: "pointer" }}>
           <input type="checkbox" checked={d.membro} onChange={set("membro")} style={{ width: 22, height: 22 }} />
-          <span><b>Tornou-se membro</b><span className="muted peq" style={{ display: "block" }}>Aceitou a Cristo e passa a fazer parte da Eklésia</span></span>
+          <span><b>Tornou-se membro</b><span className="muted peq" style={{ display: "block" }}>Aceitou a Cristo e passa a fazer parte da igreja</span></span>
         </label>
         {d.membro && <Campo rotulo="Data de decisão (aceitou a Cristo)"><input type="date" value={d.data_decisao} onChange={set("data_decisao")} max={diaLocal(new Date())} /></Campo>}
 
@@ -334,7 +335,7 @@ function Cadastro({ f, fechar, salvar }: { f: Ficha; fechar: () => void; salvar:
 }
 
 function Acesso({ f, link, fechar }: { f: Ficha; link: string; fechar: () => void }) {
-  const msg = `Olá${f.quem ? `, ${primeiro(f.quem)}` : ""}! Que alegria ter você na família Eklésia. Criamos seu acesso ao app da igreja: toque no link para criar sua senha.\n\n${link}`;
+  const msg = `Olá${f.quem ? `, ${primeiro(f.quem)}` : ""}! Que alegria ter você na nossa família. Criamos seu acesso ao app da igreja: toque no link para criar sua senha.\n\n${link}`;
   const zap = f.whatsapp ? linkConvite(f.whatsapp, msg) : "";
   return (
     <Folha aberta fechar={fechar} titulo="Acesso criado">

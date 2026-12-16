@@ -179,12 +179,15 @@ export async function GET(req: Request) {
 
     // Visão por rede: o que entrou para cada destino e o que já foi repassado para a conta dele.
     const repassadoOk = (r: { status: string }) => r.status === "transferido" || r.status === "no_pagamento";
+    const { data: cfg } = await a.db.from("config").select("nome_curto, nome_igreja").eq("id", 1).maybeSingle();
+    const cfgI = cfg as { nome_curto?: string | null; nome_igreja?: string | null } | null;
+    const nomeIgreja = cfgI?.nome_curto || cfgI?.nome_igreja || conta?.companyName || conta?.name || "Igreja";
     const porRede = [...ORDEM_REDES, "geral"].map((d) => {
       const ent = entradas.filter((e) => e.rede === d);
       const rep = repasses.filter((r) => r.tipo === d);
       const viaSplit = d === "geral" ? 0 : soma(splitValido.filter((s) => s.destino === nomeConta(d)), (s) => s.valor);
       return {
-        rede: d, nome: d === "geral" ? "Eklésia (geral)" : nomeConta(d),
+        rede: d, nome: d === "geral" ? "Igreja (geral)" : nomeConta(d),
         entradas: ent.length, bruto: soma(ent, (e) => e.bruto), liquido: soma(ent, (e) => e.liquido),
         repassado: viaSplit + soma(rep.filter(repassadoOk), (r) => r.valor),
         aguardando: soma(rep.filter((r) => r.status === "aguardando" || r.status === "pendente"), (r) => r.valor),
@@ -194,8 +197,8 @@ export async function GET(req: Request) {
     }).filter((x) => x.entradas || x.repassado || x.aguardando || x.simulado || x.erro);
 
     return NextResponse.json({
-      porRede,
-      igreja: conta?.companyName || conta?.name || "Eklésia",
+      porRede: porRede.map((x) => (x.rede === "geral" ? { ...x, nome: `${nomeIgreja} (geral)` } : x)),
+      igreja: nomeIgreja,
       periodo: { inicio, fim },
       geradoEm: new Date().toISOString(),
       geradoPor: a.u.nome || a.u.email,

@@ -3,10 +3,13 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { sb, msgErro } from "@/lib/supabase";
 import { Campo } from "@/components/ui";
+import { logoDe, nomeCompleto, nomeCurto } from "@/lib/igreja";
+import { useAuth } from "@/lib/auth";
 
 type Modo = "entrar" | "cadastrar" | "esqueci";
 
 export default function Entrar() {
+  const { config } = useAuth();
   const [modo, setModo] = useState<Modo>("entrar");
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
@@ -27,7 +30,7 @@ export default function Entrar() {
         const { error } = await sb().auth.signInWithPassword({ email, password: senha });
         if (error) throw error;
       } else if (modo === "cadastrar") {
-        if (!vinculo) throw new Error("Escolha se você é membro da Eklésia ou ainda não é membro.");
+        if (!vinculo) throw new Error(`Escolha se você é membro da ${nomeCurto(config)} ou ainda não é membro.`);
         if (!aceite) throw new Error("Para continuar, aceite o uso dos seus dados pela igreja.");
         const { data, error } = await sb().auth.signUp({
           email, password: senha,
@@ -57,8 +60,8 @@ export default function Entrar() {
     <main className="centro" style={{ alignItems: "start", paddingTop: "max(48px, 8dvh)" }}>
       <div style={{ width: "100%", maxWidth: 400, display: "flex", flexDirection: "column", gap: 20 }}>
         <div style={{ textAlign: "center" }}>
-          <img src="/logo.svg" alt="" width={96} height={155} style={{ height: "auto", margin: "0 auto 12px", display: "block" }} />
-          <h1>Eklésia</h1>
+          <img src={logoDe(config)} alt="" width={96} height={155} style={{ height: "auto", maxHeight: 155, objectFit: "contain", margin: "0 auto 12px", display: "block" }} />
+          <h1>{nomeCurto(config)}</h1>
           <p className="muted" style={{ marginTop: 6 }}>Chamados para fora, reunidos em Cristo.</p>
         </div>
 
@@ -82,7 +85,7 @@ export default function Entrar() {
             {modo === "cadastrar" && (
               <fieldset className="vinculo" style={{ border: 0, padding: 0, margin: 0, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
                 <legend className="peq" style={{ fontWeight: 600, marginBottom: 6 }}>Você é…</legend>
-                {([["membro", "Membro", "da Eklésia"], ["nao_membro", "Não membro", "visitante ou amigo"]] as const).map(([v, t, sub]) => (
+                {([["membro", "Membro", `da ${nomeCurto(config)}`], ["nao_membro", "Não membro", "visitante ou amigo"]] as const).map(([v, t, sub]) => (
                   <label key={v} className="card" style={{ padding: 12, cursor: "pointer", textAlign: "center", borderColor: vinculo === v ? "var(--primaria)" : undefined, boxShadow: vinculo === v ? "0 0 0 2px var(--primaria)" : undefined }}>
                     <input type="radio" name="vinculo" value={v} checked={vinculo === v} onChange={() => setVinculo(v)} style={{ position: "absolute", opacity: 0 }} />
                     <b style={{ display: "block" }}>{t}</b><span className="muted peq">{sub}</span>

@@ -2,18 +2,26 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth";
 import AppShell from "@/components/AppShell";
+import { lerConfigServidor } from "@/lib/config-servidor";
+import { cssTema, nomeCompleto, nomeCurto } from "@/lib/igreja";
 
-export const metadata: Metadata = {
-  title: "Eklésia",
-  description: "App da Igreja Eklésia: avisos, agenda, PGs, doações, Bíblia e oração.",
-  manifest: "/manifest.webmanifest",
-  metadataBase: new URL("https://eklesia.international"),
-  icons: { icon: "/icones/favicon-64.png", apple: "/icones/apple-180.png" },
-  appleWebApp: { capable: true, title: "Eklésia", statusBarStyle: "default" },
-  openGraph: { title: "Eklésia", description: "Avisos, agenda, PGs, doações, Bíblia e oração.", images: ["/icones/512.png"] },
-  // Verificação do domínio no portfólio da Meta (Eklésia Ministério Internacional).
-  other: { "facebook-domain-verification": "9us0csw5ckqzaaxyx4jzjrliqadgia" },
-};
+// Nome, descrição e cores vêm do Painel → Igreja.
+export async function generateMetadata(): Promise<Metadata> {
+  const c = await lerConfigServidor();
+  const nome = nomeCurto(c), completo = nomeCompleto(c);
+  const desc = c?.slogan || `App da ${completo}: avisos, agenda, grupos, doações, Bíblia e oração.`;
+  return {
+    title: nome,
+    description: desc,
+    manifest: "/manifest.webmanifest",
+    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://eklesia.international"),
+    icons: { icon: "/icones/favicon-64.png", apple: "/icones/apple-180.png" },
+    appleWebApp: { capable: true, title: nome, statusBarStyle: "default" },
+    openGraph: { title: nome, description: desc, images: ["/icones/512.png"] },
+    // Verificação do domínio no portfólio da Meta (definida por variável de ambiente em cada instalação).
+    ...(process.env.NEXT_PUBLIC_META_DOMINIO ? { other: { "facebook-domain-verification": process.env.NEXT_PUBLIC_META_DOMINIO } } : {}),
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: [
@@ -25,7 +33,8 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const c = await lerConfigServidor();
   return (
     <html lang="pt-BR">
       <head>
@@ -35,6 +44,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap"
         />
+        <style id="tema-igreja" dangerouslySetInnerHTML={{ __html: cssTema(c) }} />
       </head>
       <body>
         <AuthProvider>

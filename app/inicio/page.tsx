@@ -14,6 +14,7 @@ import ComoChegar from "@/components/ComoChegar";
 import HeroCarrossel from "@/components/HeroCarrossel";
 import Aniversariantes from "@/components/Aniversariantes";
 import ProximaEscala from "@/components/ProximaEscala";
+import { logoDe, nomeCompleto, nomeCurto } from "@/lib/igreja";
 
 const dia = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", timeZone: "America/Fortaleza" });
 const mes = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { month: "short", timeZone: "America/Fortaleza" }).replace(".", "");
@@ -53,11 +54,11 @@ export default function Inicio() {
 
       <div className="saudacao">
         <p>{primeiroNome ? `Olá, ${primeiroNome}` : "Bem-vindo"}</p>
-        <h1>{config?.nome_igreja || "Eklésia"}</h1>
+        <h1>{nomeCompleto(config)}</h1>
       </div>
 
       <HeroCarrossel videos={yt?.videos || []} aoVivo={yt?.aoVivo || (config?.ao_vivo ? "url" : null)}
-        reserva={config?.slogan || "Bem-vindo à Eklésia"} capa={config?.capas?.igreja} />
+        reserva={config?.slogan || `Bem-vindo à ${nomeCurto(config)}`} capa={config?.capas?.igreja} />
 
       <ProximaEscala />
 
@@ -136,7 +137,7 @@ export default function Inicio() {
         </Faixa>
       )}
 
-      <Faixa titulo="Projetos da Eklésia" href="/participe#projetos">
+      <Faixa titulo={`Projetos da ${nomeCurto(config)}`} href="/participe#projetos">
         {PROJETOS.map((p) => (
           <Link key={p.id} href={`/participe#${p.id}`} className="cartao-passo largo" style={{ background: p.fundo }}>
             <p.Icone size={30} strokeWidth={1.6} aria-hidden />

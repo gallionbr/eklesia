@@ -10,7 +10,7 @@ export const CONTAS = {
 export type TipoConta = keyof typeof CONTAS;
 export const TIPOS_CONTA = Object.keys(CONTAS) as TipoConta[];
 export const REDES = TIPOS_CONTA.filter((t) => CONTAS[t].grupo === "redes");
-export const nomeConta = (t?: string | null) => (t && t in CONTAS ? CONTAS[t as TipoConta].nome : "Conta da Eklésia");
+export const nomeConta = (t?: string | null) => (t && t in CONTAS ? CONTAS[t as TipoConta].nome : "Conta da igreja");
 
 // Cores das redes (degradê de luz, como os cartões da Início)
 export const COR_REDE: Record<string, string> = {

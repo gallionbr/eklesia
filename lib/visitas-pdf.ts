@@ -6,7 +6,7 @@ const TZ = "America/Fortaleza";
 const quando = (iso: string) => new Date(iso).toLocaleString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: TZ }).replace(".", "");
 const zap = (d?: string | null) => (d ? `(${d.slice(0, 2)}) ${d.slice(2, -4)}-${d.slice(-4)}` : "");
 
-export async function baixarPdfVisitas(lista: Ficha[], geradoPor: string) {
+export async function baixarPdfVisitas(lista: Ficha[], geradoPor: string, igreja = "Igreja") {
   const [{ jsPDF }, { default: autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
   const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
   const L = doc.internal.pageSize.getWidth();
@@ -15,7 +15,7 @@ export async function baixarPdfVisitas(lista: Ficha[], geradoPor: string) {
   const logo = await logoRelatorio();
   if (logo) { doc.setFillColor(255, 255, 255); doc.roundedRect(L - 36 - 44, 6, 44, 52, 6, 6, "F"); logoNoPdf(doc, logo, L - 36 - 44 + 7, 9, 46); }
   doc.setTextColor(255); doc.setFont("helvetica", "bold"); doc.setFontSize(18);
-  doc.text("Eklésia · Visitas agendadas do evangelismo", 36, 30);
+  doc.text(`${igreja} · Visitas agendadas do evangelismo`, 36, 30);
   doc.setFont("helvetica", "normal"); doc.setFontSize(10);
   doc.text(`${lista.length} visita${lista.length === 1 ? "" : "s"} · gerado em ${agora.toLocaleString("pt-BR", { timeZone: TZ })}${geradoPor ? ` por ${geradoPor}` : ""}`, 36, 48);
   const ord = [...lista].sort((a, b) => (a.visita_em || "").localeCompare(b.visita_em || ""));
@@ -46,7 +46,7 @@ const SITUACAO: Record<string, string> = { novo: "Aguarda visita", agendado: "Vi
 const data = (d?: string | null) => (d ? new Date(d.length === 10 ? `${d}T12:00:00` : d).toLocaleDateString("pt-BR", { timeZone: TZ }) : "");
 
 /** Relatório completo: resumo e, para cada pessoa, os dados e o histórico de todas as visitas. */
-export async function baixarRelatorioCompleto(fichas: Ficha[], historico: Record<string, Encontro[]>, geradoPor: string) {
+export async function baixarRelatorioCompleto(fichas: Ficha[], historico: Record<string, Encontro[]>, geradoPor: string, igreja = "Igreja") {
   const [{ jsPDF }, { default: autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
   const doc = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
   const L = doc.internal.pageSize.getWidth(), A = doc.internal.pageSize.getHeight(), M = 40;
@@ -58,7 +58,7 @@ export async function baixarRelatorioCompleto(fichas: Ficha[], historico: Record
   const logo = await logoRelatorio();
   if (logo) { doc.setFillColor(255, 255, 255); doc.roundedRect(L - M - 46, 7, 46, 56, 6, 6, "F"); logoNoPdf(doc, logo, L - M - 46 + 7, 10, 50); }
   doc.setTextColor(255); doc.setFont("helvetica", "bold"); doc.setFontSize(18);
-  doc.text("Eklésia · Relatório das visitas do evangelismo", M, 34);
+  doc.text(`${igreja} · Relatório das visitas do evangelismo`, M, 34);
   doc.setFont("helvetica", "normal"); doc.setFontSize(10);
   doc.text(`Gerado em ${agora.toLocaleString("pt-BR", { timeZone: TZ })}${geradoPor ? ` por ${geradoPor}` : ""} · uso interno da liderança`, M, 54);
 

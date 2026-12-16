@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { MapPin, Car } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { logoDe, nomeCompleto, nomeCurto } from "@/lib/igreja";
 
 let cache: Promise<{ lat?: number; lng?: number }> | null = null;
 
@@ -14,7 +15,7 @@ export default function ComoChegar() {
     cache.then(setPos);
   }, []);
   const endereco = config?.endereco || "";
-  const nome = config?.nome_igreja || "Igreja Eklésia";
+  const nome = nomeCompleto(config);
   const mapa = config?.maps_url || (endereco ? `https://maps.google.com/?q=${encodeURIComponent(endereco)}` : null);
   if (!mapa && !endereco) return null;
 

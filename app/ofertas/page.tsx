@@ -8,11 +8,13 @@ import { sb } from "@/lib/supabase";
 import { Folha, toast } from "@/components/ui";
 import BarraTopo from "@/components/BarraTopo";
 import { DIZIMO_WHATSAPP_ATIVO, MinhasContribuicoes, PeloWhatsapp } from "@/components/DizimoWhatsapp";
+import { logoDe, nomeCompleto, nomeCurto } from "@/lib/igreja";
+import { useAuth } from "@/lib/auth";
 
 type Proposito = "dizimo" | "oferta" | "missoes" | "primicias" | "rede_rosa" | "rede_azul" | "rede_santa" | "rede_familia";
 const PROPOSITOS: { id: Proposito; nome: string; sub: string; split?: true }[] = [
   { id: "dizimo", nome: "Dízimo", sub: "A décima parte, entregue com gratidão" },
-  { id: "oferta", nome: "Oferta", sub: "Para a obra e os projetos da Eklésia" },
+  { id: "oferta", nome: "Oferta", sub: "Para a obra e os projetos da igreja" },
   { id: "missoes", nome: "Missões", sub: "Evangelismo e ajuda social na Vila Apaco e no interior do Maranhão", split: true },
   { id: "primicias", nome: "Primícias", sub: "As primeiras porções, consagradas ao Senhor", split: true },
   { id: "rede_rosa", nome: "Rede Rosa", sub: "Vai direto para a conta da Rede Rosa", split: true },
@@ -32,6 +34,7 @@ function centavosDe(txt: string): number {
 }
 
 export default function Doacoes() {
+  const { config } = useAuth();
   const [txt, setTxt] = useState("");
   const [proposito, setProposito] = useState<Proposito>("oferta");
   const [comSplit, setComSplit] = useState<string[]>([]);
@@ -122,7 +125,7 @@ export default function Doacoes() {
       <BarraTopo />
       <header className="doacao-topo">
         <h1>Doações</h1>
-        <p className="sub">Contribua com a obra e com os projetos da Eklésia</p>
+        <p className="sub">Contribua com a obra e com os projetos da {nomeCurto(config)}</p>
       </header>
 
       <div className="doacao-valor" aria-live="polite">
@@ -133,7 +136,7 @@ export default function Doacoes() {
       <button type="button" className="doacao-ajustes" onClick={() => setAjustes(true)}>
         <span className="cresce">
           <b>{atual.nome}</b>
-          <span className="muted">{atual.split ? "Vai direto para a conta de " + atual.nome : "Conta da Eklésia"}</span>
+          <span className="muted">{atual.split ? "Vai direto para a conta de " + atual.nome : `Conta da ${nomeCurto(config)}`}</span>
         </span>
         <Pencil size={20} aria-hidden />
         <span className="sr-only">Mudar o propósito</span>
@@ -255,10 +258,10 @@ function PixGerado({ imagem, copiaCola }: { imagem: string; copiaCola: string })
   );
 }
 
-const PAYPAL = "call@eklesia.international";
-
-/** Doação do exterior: e-mail do PayPal da igreja (em inglês e espanhol). */
+/** Doação do exterior: e-mail do PayPal da igreja (Painel → Igreja), em inglês e espanhol. */
 function PayPal() {
+  const { config } = useAuth();
+  const PAYPAL = config?.paypal_email || config?.email_contato || "";
   const [copiado, setCopiado] = useState(false);
   async function copiar() {
     try { await navigator.clipboard.writeText(PAYPAL); setCopiado(true); setTimeout(() => setCopiado(false), 2000); }
@@ -266,6 +269,7 @@ function PayPal() {
   }
   return (
     <div className="card" style={{ display: "flex", flexDirection: "column", gap: 10, textAlign: "center" }}>
+      {!PAYPAL && <p className="muted peq">PayPal not available yet · PayPal aún no disponible.</p>}
       <p className="peq">Donate with <b>PayPal</b> to · Done con <b>PayPal</b> a:</p>
       <b style={{ fontSize: 18, wordBreak: "break-all" }}>{PAYPAL}</b>
       <button type="button" className="btn bloco" onClick={copiar}>{copiado ? <Check size={18} /> : <Copy size={18} />} {copiado ? "Copied · Copiado" : "Copy email · Copiar e-mail"}</button>

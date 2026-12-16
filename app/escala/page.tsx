@@ -11,6 +11,7 @@ import Avatar from "@/components/Avatar";
 import { Carregando, Topo, Vazio, toast } from "@/components/ui";
 import { ativarNotificacoes, estadoNotificacoes, type EstadoNotif } from "@/lib/escala/notificacoes";
 import { FUNCOES, NOME_EQUIPE, NOME_FUNCAO, STATUS_ESCALA, diaCurto, diaLongo, hora, maiuscula, type Funcao } from "@/lib/escala/texto";
+import { logoDe, nomeCompleto, nomeCurto } from "@/lib/igreja";
 
 // "Pr. André Lima" → "Pr. André"; "Ana Ribeiro" → "Ana".
 const primeiroNome = (n: string) => { const p = n.trim().split(/\s+/); return /\.$/.test(p[0]) && p[1] ? `${p[0]} ${p[1]}` : p[0]; };
@@ -87,7 +88,7 @@ export default function MinhaEscala() {
             <button className="btn" onClick={ativar} disabled={ativando}><BellRing size={16} />{ativando ? "Ativando…" : "Ativar notificações"}</button>
           </>}
           {notif === "instalar" && <p className="muted peq">No iPhone, as notificações funcionam com o app instalado: no Safari, toque em <b>Compartilhar</b> → <b>Adicionar à Tela de Início</b>, abra o app pelo ícone e volte aqui.</p>}
-          {notif === "bloqueado" && <p className="muted peq">As notificações estão bloqueadas para o app. Libere nos ajustes do celular (Notificações → Eklésia) e volte aqui.</p>}
+          {notif === "bloqueado" && <p className="muted peq">As notificações estão bloqueadas para o app. Libere nos ajustes do celular (Notificações → {nomeCurto(config)}) e volte aqui.</p>}
           {notif === "sem_suporte" && <p className="muted peq">Este navegador não recebe notificações. Instale o app pelo Chrome (Android) ou Safari (iPhone).</p>}
         </section>
       )}

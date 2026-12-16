@@ -3,11 +3,12 @@ import { useEffect, useState } from "react";
 import { sb, msgErro } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { Campo, Topo, toast } from "@/components/ui";
+import { logoDe, nomeCompleto, nomeCurto } from "@/lib/igreja";
 
 const PAPEL = { membro: "Membro", lider: "Líder", tesoureiro: "Tesoureiro", admin: "Administrador" } as const;
 
 export default function EditarPerfil() {
-  const { perfil, recarregar, session } = useAuth();
+  const { perfil, recarregar, session, config } = useAuth();
   const [f, setF] = useState({ nome: "", telefone: "", nascimento: "", bairro: "", membro_desde: "", pix_presente: "" });
   const [vinculo, setVinculo] = useState<"membro" | "nao_membro">("membro");
   const [salvando, setSalvando] = useState(false);
@@ -59,7 +60,7 @@ export default function EditarPerfil() {
         </Campo>
         <Campo rotulo="Você é">
           <select value={vinculo} onChange={(e) => setVinculo(e.target.value as "membro" | "nao_membro")}>
-            <option value="membro">Membro da Eklésia</option>
+            <option value="membro">Membro da {nomeCurto(config)}</option>
             <option value="nao_membro">Não membro (visitante ou amigo)</option>
           </select>
         </Campo>

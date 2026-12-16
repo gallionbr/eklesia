@@ -8,6 +8,7 @@ import Avatar from "./Avatar";
 import { Folha } from "./ui";
 import ComoChegar from "./ComoChegar";
 import BuscaBiblia from "./BuscaBiblia";
+import { logoDe, nomeCompleto, nomeCurto } from "@/lib/igreja";
 
 export default function BarraTopo({ titulo }: { titulo?: string }) {
   const { perfil, isLider, config, session } = useAuth();
@@ -26,7 +27,7 @@ export default function BarraTopo({ titulo }: { titulo?: string }) {
             : <Link className="btn peq" href="/entrar" style={{ minHeight: 36, borderRadius: 999 }}>Entrar</Link>}
         </div>
       </header>
-      <Folha aberta={ajuda} fechar={() => setAjuda(false)} titulo={config?.nome_igreja || "Eklésia"}>
+      <Folha aberta={ajuda} fechar={() => setAjuda(false)} titulo={nomeCompleto(config)}>
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           {(config?.bio || config?.slogan) && <p className="quebra" style={{ fontSize: 16, lineHeight: 1.6 }}>{config?.bio || config?.slogan}</p>}
           <div className="opcoes">

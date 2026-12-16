@@ -5,6 +5,7 @@ import { ChevronRight, HandHeart, MessageCircle } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { PASSOS, PROJETOS, linkZap } from "@/lib/passos";
 import BarraTopo from "@/components/BarraTopo";
+import { logoDe, nomeCompleto, nomeCurto } from "@/lib/igreja";
 
 export default function Participe() {
   const { config } = useAuth();
@@ -13,7 +14,7 @@ export default function Participe() {
       <BarraTopo />
       <div className="saudacao">
         <h1>Participe</h1>
-        <p>Encontre o seu próximo passo na Eklésia</p>
+        <p>Encontre o seu próximo passo na {nomeCurto(config)}</p>
       </div>
 
       <section className="lista-passos">
@@ -31,7 +32,7 @@ export default function Participe() {
       </section>
 
       <div className="saudacao" id="projetos" style={{ marginTop: 8 }}>
-        <h1 style={{ fontSize: 26 }}>Projetos da Eklésia</h1>
+        <h1 style={{ fontSize: 26 }}>Projetos da {nomeCurto(config)}</h1>
         <p>Servimos a comunidade com amor e ações práticas</p>
       </div>
 

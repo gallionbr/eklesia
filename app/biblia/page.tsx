@@ -6,10 +6,13 @@ import { LIVROS, lerCapitulo, type Versiculo } from "@/lib/biblia";
 import type { Devocional } from "@/lib/types";
 import { dataCurta, hojeISO } from "@/lib/format";
 import { Carregando, Folha, Topo, toast } from "@/components/ui";
+import { useAuth } from "@/lib/auth";
+import { nomeCurto } from "@/lib/igreja";
 
 const CHAVE = "eklesia:biblia";
 
 export default function Biblia() {
+  const { config } = useAuth();
   const [aba, setAba] = useState<"devocional" | "ler">("devocional");
   const [devos, setDevos] = useState<Devocional[] | null>(null);
   const [idx, setIdx] = useState(0);
@@ -62,7 +65,7 @@ export default function Biblia() {
   const devo = devos?.[idx];
 
   async function compartilhar(d: Devocional) {
-    const texto = `“${d.texto_biblico}” — ${d.referencia}\n\n${d.titulo}\n\nEklésia · ${location.origin}`;
+    const texto = `“${d.texto_biblico}” — ${d.referencia}\n\n${d.titulo}\n\n${nomeCurto(config)} · ${location.origin}`;
     try {
       if (navigator.share) await navigator.share({ title: d.titulo, text: texto });
       else { await navigator.clipboard.writeText(texto); toast("Texto copiado"); }

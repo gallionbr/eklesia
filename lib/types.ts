@@ -36,6 +36,19 @@ export interface Config {
   ao_vivo_url: string | null;
   maps_url: string | null;
   capas: Partial<Record<"igreja" | "celulas" | "agenda" | "oracao" | "ofertas", string>> | null;
+  /** Nome curto usado nos textos do app (ex.: "Eklésia"). */
+  nome_curto?: string | null;
+  logo_url?: string | null;
+  /** Ícone quadrado do app instalado (tela de início). */
+  icone_url?: string | null;
+  icone_fundo?: string | null;
+  cor_primaria?: string | null;
+  cor_primaria_escuro?: string | null;
+  email_contato?: string | null;
+  facebook?: string | null;
+  site?: string | null;
+  paypal_email?: string | null;
+  cnpj?: string | null;
 }
 
 export interface Aviso {
