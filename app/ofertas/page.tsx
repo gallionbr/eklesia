@@ -2,7 +2,7 @@
 // Doações: teclado estilo calculadora → propósito → forma de pagamento → página segura do Asaas.
 // Dízimo/Oferta levam o split de 45% (quando o repasse está Ligado); Missões/Primícias vão
 // inteiras para as subcontas. Estrangeiros doam pelo PayPal da igreja.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, ChevronRight, Copy, CreditCard, Delete, Globe, MessageCircle, Pencil, QrCode } from "lucide-react";
 import { sb } from "@/lib/supabase";
 import { Folha, toast } from "@/components/ui";
@@ -10,18 +10,8 @@ import BarraTopo from "@/components/BarraTopo";
 import { DIZIMO_WHATSAPP_ATIVO, MinhasContribuicoes, PeloWhatsapp } from "@/components/DizimoWhatsapp";
 import { logoDe, nomeCompleto, nomeCurto } from "@/lib/igreja";
 import { useAuth } from "@/lib/auth";
+import { PROPOSITOS, comIgreja, doacoesCfg, ehContaPropria, tiposVisiveis, type Proposito } from "@/lib/doacoes";
 
-type Proposito = "dizimo" | "oferta" | "missoes" | "primicias" | "rede_rosa" | "rede_azul" | "rede_santa" | "rede_familia";
-const PROPOSITOS: { id: Proposito; nome: string; sub: string; split?: true }[] = [
-  { id: "dizimo", nome: "Dízimo", sub: "A décima parte, entregue com gratidão" },
-  { id: "oferta", nome: "Oferta", sub: "Para a obra e os projetos da {igreja}" },
-  { id: "missoes", nome: "Missões", sub: "Evangelismo e ajuda social na Vila Apaco e no interior do Maranhão", split: true },
-  { id: "primicias", nome: "Primícias", sub: "As primeiras porções, consagradas ao Senhor", split: true },
-  { id: "rede_rosa", nome: "Rede Rosa", sub: "Vai direto para a conta da Rede Rosa", split: true },
-  { id: "rede_azul", nome: "Rede Azul", sub: "Vai direto para a conta da Rede Azul", split: true },
-  { id: "rede_santa", nome: "Rede Santa", sub: "Vai direto para a conta da Rede Santa", split: true },
-  { id: "rede_familia", nome: "Rede da Família", sub: "Vai direto para a conta da Rede da Família", split: true },
-];
 const MAX_CENTAVOS = 5_000_000;
 
 const reais = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -36,7 +26,9 @@ function centavosDe(txt: string): number {
 export default function Doacoes() {
   const { config } = useAuth();
   const [txt, setTxt] = useState("");
-  const [proposito, setProposito] = useState<Proposito>("oferta");
+  const cfg = doacoesCfg(config);
+  const [proposito, setProposito] = useState<Proposito>(cfg.padrao);
+  const escolhido = useRef(false);  // a pessoa (ou o link ?para=) já escolheu: o padrão não mexe mais
   const [comSplit, setComSplit] = useState<string[]>([]);
   const [ajustes, setAjustes] = useState(false);
   const [formas, setFormas] = useState(false);
@@ -49,13 +41,20 @@ export default function Doacoes() {
   useEffect(() => {
     sb().rpc("tipos_com_split").then(({ data }) => setComSplit((data as string[]) || []));
     const para = new URLSearchParams(location.search).get("para");
-    if (para && PROPOSITOS.some((p) => p.id === para)) setProposito(para as Proposito);
+    if (para && PROPOSITOS.some((p) => p.id === para)) { setProposito(para as Proposito); escolhido.current = true; }
     if (new URLSearchParams(location.search).get("pago")) toast(`Obrigado pela sua doação! Assim que o pagamento for confirmado, ele chega à conta da ${nomeCurto(config)}. 🙏`);
   }, []);
 
   const centavos = centavosDe(txt);
-  const disponiveis = PROPOSITOS.filter((p) => !p.split || comSplit.includes(p.id));
-  const atual = PROPOSITOS.find((p) => p.id === proposito)!;
+  const disponiveis = tiposVisiveis(cfg, comSplit);
+  // Propósito padrão do Painel chega com a config; se o atual sumiu da lista, cai no primeiro disponível.
+  useEffect(() => {
+    if (escolhido.current || !config) return;
+    if (disponiveis.some((t) => t.id === cfg.padrao)) setProposito(cfg.padrao);
+    else if (disponiveis.length && !disponiveis.some((t) => t.id === proposito)) setProposito(disponiveis[0].id);
+  }, [config, comSplit]); // eslint-disable-line react-hooks/exhaustive-deps
+  const atual = cfg.tipos.find((t) => t.id === proposito) || cfg.tipos[0];
+  const split = ehContaPropria(atual.id);
 
   const tecla = useCallback((k: string) => {
     setTxt((t) => {
@@ -125,7 +124,7 @@ export default function Doacoes() {
       <BarraTopo />
       <header className="doacao-topo">
         <h1>Doações</h1>
-        <p className="sub">Contribua com a obra e com os projetos da {nomeCurto(config)}</p>
+        {cfg.sub && <p className="sub">{comIgreja(cfg.sub, config)}</p>}
       </header>
 
       <div className="doacao-valor" aria-live="polite">
@@ -136,7 +135,7 @@ export default function Doacoes() {
       <button type="button" className="doacao-ajustes" onClick={() => setAjustes(true)}>
         <span className="cresce">
           <b>{atual.nome}</b>
-          <span className="muted">{atual.split ? "Vai direto para a conta de " + atual.nome : `Conta da ${nomeCurto(config)}`}</span>
+          <span className="muted">{split ? "Vai direto para a conta de " + atual.nome : `Conta da ${nomeCurto(config)}`}</span>
         </span>
         <Pencil size={20} aria-hidden />
         <span className="sr-only">Mudar o propósito</span>
@@ -155,23 +154,21 @@ export default function Doacoes() {
       </button>
 
       <div className="doacao-outras">
-        <button type="button" className="link" onClick={() => setExterior(true)}><Globe size={16} /> I&apos;m a foreigner · Soy extranjero</button>
+        {cfg.exterior && <button type="button" className="link" onClick={() => setExterior(true)}><Globe size={16} /> I&apos;m a foreigner · Soy extranjero</button>}
         {DIZIMO_WHATSAPP_ATIVO && <button type="button" className="link" onClick={() => setWhats((v) => !v)}><MessageCircle size={16} /> Pelo WhatsApp</button>}
       </div>
       {whats && <PeloWhatsapp />}
 
       <MinhasContribuicoes />
 
-      <p className="muted peq" style={{ textAlign: "center" }}>
-        “Cada um contribua segundo propôs no seu coração; não com tristeza, ou por necessidade; porque Deus ama ao que dá com alegria.” — 2 Coríntios 9:7
-      </p>
+      {cfg.versiculo && <p className="muted peq quebra" style={{ textAlign: "center" }}>{cfg.versiculo}</p>}
 
       <Folha aberta={ajustes} fechar={() => setAjustes(false)} titulo="Propósito da doação">
         <div className="opcoes">
           {disponiveis.map((p) => (
             <button key={p.id} type="button" className="opcao" aria-pressed={p.id === proposito}
-              onClick={() => { setProposito(p.id); setAjustes(false); }}>
-              <span className="cresce"><b>{p.nome}</b><span className="muted peq">{p.sub.replace("{igreja}", nomeCurto(config))}</span></span>
+              onClick={() => { setProposito(p.id); escolhido.current = true; setAjustes(false); }}>
+              <span className="cresce"><b>{p.nome}</b>{p.sub && <span className="muted peq">{comIgreja(p.sub, config)}</span>}</span>
               {p.id === proposito && <Check size={22} aria-hidden />}
             </button>
           ))}

@@ -20,6 +20,7 @@ import { clarear, tintaSobre } from "@/lib/igreja";
 import { Carregando, Campo, Folha, Topo, Vazio, toast } from "@/components/ui";
 import InicioAdmin from "@/components/admin/Inicio";
 import ParticipeAdmin from "@/components/admin/Participe";
+import TelaDoar from "@/components/admin/TelaDoar";
 
 const ABAS = ["Resumo", "Doações", "Escalas", "Avisos", "Agenda", "Devocionais", "PGs", "Membros", "Oração", "Evangelismo", "Início", "Participe", "Igreja"] as const;
 type Aba = (typeof ABAS)[number];
@@ -59,7 +60,7 @@ export default function Admin() {
         {ABAS.map((a) => <button key={a} className={`aba ${aba === a ? "ativa" : ""}`} onClick={() => setAba(a)}>{a}</button>)}
       </div>
       {aba === "Resumo" && <Resumo ir={setAba} />}
-      {aba === "Doações" && <DizimoAdmin gerenciarQr />}
+      {aba === "Doações" && <><TelaDoar /><DizimoAdmin gerenciarQr /></>}
       {aba === "Escalas" && <EscalasAdmin />}
       {aba === "Avisos" && <Avisos />}
       {aba === "Agenda" && <Agenda />}
@@ -432,7 +433,7 @@ function Igreja() {
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
     setSalvando(true);
-    const { id: _id, capas: _capas, video_tipos: _vt, inicio: _ini, participe: _par, ...resto } = f as Config; // eslint-disable-line @typescript-eslint/no-unused-vars
+    const { id: _id, capas: _capas, video_tipos: _vt, inicio: _ini, participe: _par, doacoes: _doa, ...resto } = f as Config; // eslint-disable-line @typescript-eslint/no-unused-vars
     const dados = Object.fromEntries(Object.entries(resto).map(([k, val]) => [k, typeof val === "string" ? val.trim() || null : val]));
     const { error } = await sb().from("config").update({
       ...dados, nome_igreja: f.nome_igreja?.trim() || "Igreja",

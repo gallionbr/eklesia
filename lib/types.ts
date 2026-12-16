@@ -52,6 +52,7 @@ export interface Config {
   video_tipos?: import("./conteudo").TipoVideo[] | null;
   inicio?: Partial<import("./conteudo").InicioCfg> | null;
   participe?: Partial<import("./cartoes").TextosParticipe> | null;
+  doacoes?: Partial<import("./doacoes").DoacoesCfg> | null;
 }
 
 export interface Banner {
