@@ -5,7 +5,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Check, ChevronRight, Copy, CreditCard, Delete, Globe, MessageCircle, Pencil, QrCode } from "lucide-react";
 import { sb } from "@/lib/supabase";
-import { semConta } from "@/lib/auth";
 import { Folha, toast } from "@/components/ui";
 import BarraTopo from "@/components/BarraTopo";
 import { DIZIMO_WHATSAPP_ATIVO, MinhasContribuicoes, PeloWhatsapp } from "@/components/DizimoWhatsapp";
@@ -83,7 +82,7 @@ export default function Doacoes() {
       const { data } = await sb().auth.getSession();
       const r = await fetch("/api/ofertas/pagar", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token || ""}` },
+        headers: { "Content-Type": "application/json", ...(data.session ? { Authorization: `Bearer ${data.session.access_token}` } : {}) },
         body: JSON.stringify({ tipo: proposito, valorCentavos: centavos, forma, ...extra }),
       });
       const j = await r.json().catch(() => ({}));
@@ -110,7 +109,7 @@ export default function Doacoes() {
     if (!pix || pix.pago) return;
     const t = setInterval(async () => {
       const { data } = await sb().auth.getSession();
-      const r = await fetch(`/api/ofertas/status?id=${pix.id}`, { headers: { Authorization: `Bearer ${data.session?.access_token || ""}` } });
+      const r = await fetch(`/api/ofertas/status?id=${pix.id}`, { headers: data.session ? { Authorization: `Bearer ${data.session.access_token}` } : {} });
       const j = await r.json().catch(() => ({}));
       if (j.pago) { setPix((p) => (p ? { ...p, pago: true } : p)); setTxt(""); }
     }, 4000);
@@ -148,7 +147,7 @@ export default function Doacoes() {
         ))}
       </div>
 
-      <button className="btn bloco doacao-continuar" disabled={centavos < 500} onClick={() => !semConta("para doar pelo app") && setFormas(true)}>
+      <button className="btn bloco doacao-continuar" disabled={centavos < 500} onClick={() => setFormas(true)}>
         Continuar <ChevronRight size={18} />
       </button>
 

@@ -31,6 +31,25 @@ export async function garantirCliente(db: SupabaseClient, u: Usuario, dados: { n
   }
 }
 
+/** Doação sem conta no app: nome e CPF a cada doação. Reaproveita o cliente do Asaas com o mesmo CPF. */
+export async function clienteVisitante(dados: { nome?: string; cpf?: string }): Promise<string> {
+  const nome = (dados.nome || "").trim().replace(/\s+/g, " ");
+  const cpf = lerCpf(dados.cpf || "");
+  if (!nome || !cpf) throw new PrecisaDados(nome);
+  if (nome.split(" ").length < 2) throw new PrecisaDados(nome, "Informe nome e sobrenome.");
+  try {
+    const achados = await chamarAsaas<{ data: { id: string }[] }>("GET", `/customers?cpfCnpj=${cpf}&limit=1`);
+    if (achados.data?.[0]?.id) return achados.data[0].id;
+    const c = await chamarAsaas<{ id: string }>("POST", "/customers", {
+      name: nome, cpfCnpj: cpf, externalReference: "app:visitante", notificationDisabled: true,
+    });
+    return c.id;
+  } catch (e) {
+    if (/cpf|cnpj/i.test((e as Error).message)) throw new PrecisaDados(nome, "O Asaas não aceitou esse CPF. Confira e tente de novo.");
+    throw e;
+  }
+}
+
 export interface Split { walletId: string; percentual?: number; fixo?: number }
 
 /** Cria a cobrança e devolve o Pix (QR + copia e cola) ou o link do cartão. */
