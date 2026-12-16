@@ -25,3 +25,10 @@ export function cssTema(c?: Partial<Config> | null) {
   const escuro = valida(c?.cor_primaria_escuro) || (valida(c?.cor_primaria) ? clarear(claro) : PADRAO.corEscuro);
   return `:root{--primaria:${claro};--primaria-ink:${tintaSobre(claro)}}@media (prefers-color-scheme: dark){:root{--primaria:${escuro};--primaria-ink:${tintaSobre(escuro)}}}`;
 }
+
+/** Versão mais escura da cor. */
+export function escurecer(h: string, t = 0.7) { const c = hex(h); return paraHex(c.map((v) => v * (1 - t))); }
+/** Degradê dos cartões (passos, projetos, ministérios) a partir de uma cor. */
+export function degrade(cor: string) {
+  return `radial-gradient(120% 70% at 20% 0%, ${clarear(cor, 0.75)} 0%, transparent 55%), linear-gradient(180deg, ${clarear(cor, 0.3)} 0%, ${cor} 55%, ${escurecer(cor, 0.72)} 100%)`;
+}

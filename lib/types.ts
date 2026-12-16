@@ -51,6 +51,7 @@ export interface Config {
   cnpj?: string | null;
   video_tipos?: import("./conteudo").TipoVideo[] | null;
   inicio?: Partial<import("./conteudo").InicioCfg> | null;
+  participe?: Partial<import("./cartoes").TextosParticipe> | null;
 }
 
 export interface Banner {

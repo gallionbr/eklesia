@@ -9,7 +9,8 @@ import { useAuth } from "@/lib/auth";
 import type { Banner, Evento, Post } from "@/lib/types";
 import { inicioCfg, tituloSecao, type IdSecao } from "@/lib/conteudo";
 import { useYoutube, capaGrande, capaMedia } from "@/lib/youtube";
-import { PASSOS, PROJETOS, linkZap } from "@/lib/passos";
+import { destinoDe, fundoDe, useCartoes } from "@/lib/cartoes";
+import { icone } from "@/lib/icones";
 import BarraTopo from "@/components/BarraTopo";
 import ComoChegar from "@/components/ComoChegar";
 import HeroCarrossel from "@/components/HeroCarrossel";
@@ -36,6 +37,8 @@ function Faixa({ titulo, href, children }: { titulo: string; href?: string; chil
 export default function Inicio() {
   const { config, perfil, session } = useAuth();
   const yt = useYoutube();
+  const passos = useCartoes("passo");
+  const projetos = useCartoes("projeto");
   const [eventos, setEventos] = useState<Evento[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
   const [banners, setBanners] = useState<Banner[]>([]);
@@ -84,24 +87,22 @@ export default function Inicio() {
       )}
       </>
     ),
-    passos: (
-      <>
-        <Faixa titulo={t("passos")} href="/participe">
-        {PASSOS.map((p) => {
-          const href = p.href || linkZap(config?.whatsapp, p.zap || "") || "/participe";
-          const externo = !p.href && href.startsWith("http");
+    passos: passos?.length ? (
+      <Faixa titulo={t("passos")} href="/participe">
+        {passos.map((p) => {
+          const d = destinoDe(p, config);
+          const Icone = icone(p.icone);
           return (
-            <a key={p.id} href={href} target={externo ? "_blank" : undefined} rel={externo ? "noreferrer" : undefined}
-              className="cartao-passo" style={{ background: p.fundo }}>
-              <p.Icone size={30} strokeWidth={1.6} aria-hidden />
+            <a key={p.id} href={d?.href || "/participe"} target={d?.externo ? "_blank" : undefined} rel={d?.externo ? "noreferrer" : undefined}
+              className="cartao-passo" style={fundoDe(p)}>
+              {p.foto_url ? <span /> : <Icone size={30} strokeWidth={1.6} aria-hidden />}
               <b>{p.titulo}</b>
-              <span>{p.sub}</span>
+              {p.sub && <span>{p.sub}</span>}
             </a>
           );
         })}
       </Faixa>
-      </>
-    ),
+    ) : null,
     mensagens: (
       <>
         {!!yt?.videos?.length && (
@@ -143,19 +144,20 @@ export default function Inicio() {
       )}
       </>
     ),
-    projetos: (
-      <>
-        <Faixa titulo={t("projetos")} href="/participe#projetos">
-        {PROJETOS.map((p) => (
-          <Link key={p.id} href={`/participe#${p.id}`} className="cartao-passo largo" style={{ background: p.fundo }}>
-            <p.Icone size={30} strokeWidth={1.6} aria-hidden />
-            <b>{p.titulo}</b>
-            <span>{p.curto}</span>
-          </Link>
-        ))}
+    projetos: projetos?.length ? (
+      <Faixa titulo={t("projetos")} href="/participe#projetos">
+        {projetos.map((p) => {
+          const Icone = icone(p.icone);
+          return (
+            <Link key={p.id} href={`/participe#${p.slug}`} className="cartao-passo largo" style={fundoDe(p)}>
+              {p.foto_url ? <span /> : <Icone size={30} strokeWidth={1.6} aria-hidden />}
+              <b>{p.titulo}</b>
+              {p.sub && <span>{p.sub}</span>}
+            </Link>
+          );
+        })}
       </Faixa>
-      </>
-    ),
+    ) : null,
     visite: (
       <>
         <section className="visite">
