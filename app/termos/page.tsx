@@ -22,7 +22,7 @@ export default async function Termos() {
         <li>Use o app com respeito. Pedidos de oração e informações devem ser verdadeiros e não ofender ninguém.</li>
         <li>A liderança pode remover conteúdos do mural e ajustar cadastros quando necessário.</li>
         <li>Doações (dízimos, ofertas, missões e primícias) por Pix ou cartão são processadas pelo Asaas e vão direto para as contas da igreja; o app não guarda dados de cartão nem bancários.</li>
-        <li>O texto bíblico vem da tradução João Ferreira de Almeida, em domínio público.</li>
+        <li>O texto bíblico é da Bíblia Livre (BLIVRE), © Diego Santos, Mario Sérgio e Marco Teles, sob a Licença Creative Commons Atribuição 4.0 Brasil (CC BY 4.0), usado sem alterações no texto.</li>
         <li>Podemos atualizar o app e estes termos; mudanças importantes serão avisadas no próprio app.</li>
       </ul>
       <p className="muted peq"><Link href="/privacidade" style={{ color: "var(--primaria)" }}>Política de privacidade</Link></p>

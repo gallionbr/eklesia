@@ -1,5 +1,6 @@
-// Livros da Bíblia: nome em português, nome aceito pela bible-api.com e nº de capítulos.
-// Texto: João Ferreira de Almeida (domínio público), via https://bible-api.com (?translation=almeida).
+// Livros da Bíblia: nome em português, nome em inglês (referência) e nº de capítulos.
+// Texto: Bíblia Livre (BLIVRE), atualizada da Almeida, Licença CC BY 4.0 Brasil.
+// Fica no próprio app: public/biblia/blivre/<nº do livro>.json = [capítulo][versículo].
 
 export interface Livro { nome: string; api: string; caps: number; at: boolean }
 
@@ -28,14 +29,34 @@ export const LIVROS: Livro[] = [
 
 export interface Versiculo { verse: number; text: string }
 
+export const CREDITO_BIBLIA = "Bíblia Livre (BLIVRE) © Diego Santos, Mario Sérgio e Marco Teles. Licença Creative Commons Atribuição 4.0 Brasil.";
+export const LINK_BIBLIA = "https://sites.google.com/site/biblialivre/";
+export const LINK_LICENCA = "https://creativecommons.org/licenses/by/4.0/deed.pt_BR";
+
+const livrosCache = new Map<number, Promise<Versiculo[][]>>();
+
+/** Um livro inteiro (um arquivo por livro, guardado em cache pelo navegador e pelo app). */
+function lerLivro(i: number): Promise<Versiculo[][]> {
+  let p = livrosCache.get(i);
+  if (!p) {
+    p = (async () => {
+      for (let t = 0; t < 2; t++) {
+        const r = await fetch(`/biblia/blivre/${i}.json`).catch(() => null);
+        if (r?.ok) return (await r.json()) as Versiculo[][];
+      }
+      throw new Error("Não foi possível carregar o capítulo agora. Verifique a internet e tente de novo.");
+    })();
+    p.catch(() => livrosCache.delete(i));
+    livrosCache.set(i, p);
+  }
+  return p;
+}
+
 export async function lerCapitulo(livro: Livro, cap: number): Promise<Versiculo[]> {
   const i = LIVROS.indexOf(livro);
-  for (let t = 0; t < 2; t++) {
-    const r = await fetch(`/api/biblia?l=${i}&c=${cap}`).catch(() => null);
-    if (r?.ok) return ((await r.json()) as { versos: Versiculo[] }).versos;
-    if (r && r.status === 400) break;
-  }
-  throw new Error("Não foi possível carregar o capítulo agora. Verifique a internet e tente de novo.");
+  if (i < 0 || cap < 1 || cap > livro.caps) throw new Error("Referência inválida.");
+  const caps = await lerLivro(i);
+  return caps[cap - 1] || [];
 }
 
 // ───────── Busca por referência: "João 3:16", "jo 3 16", "1co 13", "Sl 23.1", "salmo 91"

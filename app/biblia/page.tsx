@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, ChevronDown, Share2 } from "lucide-react";
 import { sb } from "@/lib/supabase";
-import { LIVROS, lerCapitulo, type Versiculo } from "@/lib/biblia";
+import { LIVROS, LINK_BIBLIA, LINK_LICENCA, lerCapitulo, type Versiculo } from "@/lib/biblia";
 import type { Devocional } from "@/lib/types";
 import { dataCurta, hojeISO } from "@/lib/format";
 import { Carregando, Folha, Topo, toast } from "@/components/ui";
@@ -140,7 +140,10 @@ export default function Biblia() {
                 ))}
               </p>
             )}
-            <p className="muted peq" style={{ marginTop: 16 }}>Tradução João Ferreira de Almeida (domínio público).</p>
+            <p className="muted peq" style={{ marginTop: 16 }}>
+              Texto: <a href={LINK_BIBLIA} target="_blank" rel="noreferrer">Bíblia Livre</a> (BLIVRE) © Diego Santos, Mario Sérgio e Marco Teles.
+              {" "}<a href={LINK_LICENCA} target="_blank" rel="noreferrer">Licença CC BY 4.0 Brasil</a>.
+            </p>
           </article>
 
           <div className="linha entre">
