@@ -44,3 +44,16 @@ export async function avisarLideres(etapaId: string) {
   const { data } = await sb().auth.getSession();
   fetch("/api/caminhada/avisar", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token || ""}` }, body: JSON.stringify({ etapa_id: etapaId }) }).catch(() => {});
 }
+
+/** Professor da Caminhada (escolhido pelo admin) ou admin: administra e aprova. null = carregando. */
+export function useProfessor(): boolean | null {
+  const { session, isAdmin, carregando } = useAuth();
+  const [p, setP] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (carregando) return;
+    if (!session) { setP(false); return; }
+    if (isAdmin) { setP(true); return; }
+    sb().from("trilha_professores").select("user_id").eq("user_id", session.user.id).maybeSingle().then(({ data }) => setP(!!data));
+  }, [session, isAdmin, carregando]);
+  return p;
+}

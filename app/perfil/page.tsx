@@ -11,11 +11,13 @@ import type { Evento, Pedido, Post } from "@/lib/types";
 import Avatar from "@/components/Avatar";
 import GradePosts from "@/components/GradePosts";
 import { Carregando, Folha, Vazio, toast } from "@/components/ui";
+import { useProfessor } from "@/lib/useCaminhada";
 
 const PAPEL = { membro: "Membro", lider: "Líder", tesoureiro: "Tesouraria", admin: "Liderança" } as const;
 
 export default function Perfil() {
   const { perfil, isLider, isAdmin, veFinanceiro, sair, recarregar } = useAuth();
+  const professor = useProfessor();
   const [aba, setAba] = useState<"posts" | "eventos" | "pedidos">("eventos");
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [eventos, setEventos] = useState<Evento[] | null>(null);
@@ -124,12 +126,12 @@ export default function Perfil() {
         </Link>
       )}
 
-      {isLider && (
-        <Link href="/caminhada/aprovar" className="card linha" style={{ gap: 12, margin: "4px 16px 14px", textDecoration: "none", color: "inherit" }}>
+      {professor && (
+        <Link href="/caminhada/painel" className="card linha" style={{ gap: 12, margin: "4px 16px 14px", textDecoration: "none", color: "inherit" }}>
           <Sparkles size={28} style={{ color: "var(--primaria)", flexShrink: 0 }} />
           <span className="cresce">
-            <b style={{ display: "block" }}>Caminhada</b>
-            <span className="muted peq">Aprovar etapas e acompanhar o progresso dos membros</span>
+            <b style={{ display: "block" }}>Painel da Caminhada</b>
+            <span className="muted peq">Aprovar etapas, aulas e teste de nível</span>
           </span>
           <ChevronRight size={18} />
         </Link>

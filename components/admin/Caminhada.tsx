@@ -14,20 +14,22 @@ import Aprovacoes from "@/components/caminhada/Aprovacoes";
 import TextoAula from "@/components/TextoAula";
 
 const CORES = ["#cf5419", "#c47f14", "#2f7350", "#1f7d55", "#2a527c", "#5e3f93", "#b04867", "#444444"];
-type Sub = "aprovar" | "etapas" | "teste";
+type Sub = "aprovar" | "etapas" | "teste" | "professores";
 
 export default function CaminhadaAdmin() {
+  const { isAdmin } = useAuth();
   const [sub, setSub] = useState<Sub>("aprovar");
   return (
     <>
       <div className="abas">
-        {([["aprovar", "Aprovações"], ["etapas", "Etapas e aulas"], ["teste", "Teste de nível"]] as [Sub, string][]).map(([k, r]) => (
+        {([["aprovar", "Aprovações"], ["etapas", "Etapas e aulas"], ["teste", "Teste de nível"], ...(isAdmin ? [["professores", "Professores"]] : [])] as [Sub, string][]).map(([k, r]) => (
           <button key={k} type="button" className={`aba ${sub === k ? "ativa" : ""}`} onClick={() => setSub(k)}>{r}</button>
         ))}
       </div>
       {sub === "aprovar" && <Aprovacoes />}
       {sub === "etapas" && <Etapas />}
       {sub === "teste" && <Teste />}
+      {sub === "professores" && isAdmin && <Professores />}
     </>
   );
 }
@@ -223,7 +225,7 @@ function EditarAula({ a, fechar, salvo }: { a: Partial<Aula> | null; fechar: () 
 interface PerguntaAdm { id: string; ordem: number; pergunta: string; opcoes: string[]; correta: number; ativo: boolean }
 
 function Teste() {
-  const { config, recarregar } = useAuth();
+  const { config, recarregar, isAdmin } = useAuth();
   const [lista, setLista] = useState<PerguntaAdm[] | null>(null);
   const [etapas, setEtapas] = useState<Etapa[]>([]);
   const [edit, setEdit] = useState<Partial<PerguntaAdm> | null>(null);
@@ -263,7 +265,7 @@ function Teste() {
 
   return (
     <>
-      <section className="card form">
+      {isAdmin && <section className="card form">
         <h2 style={{ fontSize: 16 }}>Como o teste decide</h2>
         <Campo rotulo="Texto de abertura da Caminhada"><textarea value={regras.intro} maxLength={400} onChange={(x) => setRegras({ ...regras, intro: x.target.value })} style={{ minHeight: 70 }} /></Campo>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
@@ -275,7 +277,7 @@ function Teste() {
         <Campo rotulo={`${NOME_NIVEL.avancado}: sugerir começar por`}>{sel("av")}</Campo>
         <p className="muted peq">Antes da etapa sugerida, todos fazem a etapa obrigatória. As etapas anteriores à sugerida ficam abertas como opcionais.</p>
         <button className="btn bloco" onClick={salvarRegras}>Salvar regras</button>
-      </section>
+      </section>}
 
       <section className="card form">
         <h2 style={{ fontSize: 16 }}>Perguntas ({ativas} em uso)</h2>
@@ -330,5 +332,46 @@ function EditarPergunta({ p, fechar, salvo }: { p: Partial<PerguntaAdm> | null; 
         <button className="btn bloco">Salvar pergunta</button>
       </form>
     </Folha>
+  );
+}
+
+/* ───────── Professores (só admin) */
+interface Pessoa { id: string; nome: string | null; avatar_url: string | null; papel: string }
+function Professores() {
+  const [todos, setTodos] = useState<Pessoa[] | null>(null);
+  const [prof, setProf] = useState<Set<string>>(new Set());
+  const [busca, setBusca] = useState("");
+  const carregar = useCallback(async () => {
+    const [p, t] = await Promise.all([
+      sb().from("profiles").select("id, nome, avatar_url, papel").order("nome"),
+      sb().from("trilha_professores").select("user_id"),
+    ]);
+    setTodos((p.data as Pessoa[]) || []);
+    setProf(new Set(((t.data as { user_id: string }[]) || []).map((x) => x.user_id)));
+  }, []);
+  useEffect(() => { carregar(); }, [carregar]);
+  if (!todos) return <Carregando />;
+  async function alternar(x: Pessoa) {
+    const { error } = prof.has(x.id)
+      ? await sb().from("trilha_professores").delete().eq("user_id", x.id)
+      : await sb().from("trilha_professores").insert({ user_id: x.id });
+    if (error) return toast(msgErro(error));
+    toast(prof.has(x.id) ? `${x.nome || "Pessoa"} não é mais professor(a)` : `${x.nome || "Pessoa"} agora é professor(a)`);
+    carregar();
+  }
+  const q = semAcento(busca.trim());
+  const lista = todos.filter((x) => x.papel !== "admin" && (prof.has(x.id) || (q && semAcento(x.nome || "").includes(q))));
+  return (
+    <section className="card form">
+      <h2 style={{ fontSize: 16 }}>Professores da Caminhada ({prof.size})</h2>
+      <p className="muted peq">Professores (e administradores) entram no Painel da Caminhada pelo perfil: aprovam etapas, editam aulas e perguntas do teste. As regras do teste e esta lista ficam só com os administradores.</p>
+      <input className="solto" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar pessoa para adicionar" />
+      {!lista.length ? <Vazio>{busca ? "Ninguém encontrado." : "Nenhum professor ainda. Busque pelo nome para adicionar."}</Vazio> : lista.map((x) => (
+        <div key={x.id} className="linha" style={{ gap: 10 }}>
+          <span className="cresce"><b>{x.nome || "Sem nome"}</b> <span className="muted peq">· {x.papel}</span></span>
+          <button className="btn sec peq" onClick={() => alternar(x)}>{prof.has(x.id) ? "Tirar" : "Tornar professor"}</button>
+        </div>
+      ))}
+    </section>
   );
 }
