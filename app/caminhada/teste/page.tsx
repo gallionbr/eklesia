@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, PartyPopper } from "lucide-react";
+import { ArrowLeft, ArrowRight, PartyPopper, ShieldCheck } from "lucide-react";
 import { sb, msgErro } from "@/lib/supabase";
 import { NOME_NIVEL, type Pergunta } from "@/lib/caminhada";
 import { Carregando, Topo, toast } from "@/components/ui";
@@ -56,8 +56,12 @@ export default function Teste() {
     <main className="pagina">
       <Topo titulo="Teste de nível" sub="Primeiro passo da caminhada" voltar />
       <section className="card form">
-        <p>São {perguntas.length || "algumas"} perguntas de múltipla escolha sobre a Bíblia, do mais simples ao mais aprofundado. Não é prova: é só para saber por onde você começa. Responda com sinceridade, sem pesquisar.</p>
-        {perguntas.length > 0 && <button className="btn bloco" onClick={() => setI(0)}>Começar</button>}
+        <p>São {perguntas.length || "algumas"} perguntas de múltipla escolha sobre a Bíblia, do mais simples ao mais aprofundado. Não é prova e ninguém vai te julgar pelo resultado: ele serve só para mostrar por onde você começa.</p>
+        <div className="cam-aviso espera card" style={{ alignItems: "flex-start" }}>
+          <ShieldCheck size={22} style={{ flexShrink: 0 }} />
+          <span><b>Seja sincero.</b> Para o teste mostrar de verdade o que você já sabe, responda só com o que está na sua memória: <b>não pesquise no Google, na Bíblia, em IA (como o ChatGPT) nem pergunte a ninguém</b>. Se não souber, toque em “Não sei”. Começar do lugar certo é o que vai fazer você crescer mais.</span>
+        </div>
+        {perguntas.length > 0 && <button className="btn bloco" onClick={() => setI(0)}>Entendi, começar o teste</button>}
         <button className="btn sec bloco" disabled={enviando} onClick={() => { if (confirm("Começar do início, sem fazer o teste?")) enviar(null); }}>
           Nunca li a Bíblia: quero começar do início
         </button>
