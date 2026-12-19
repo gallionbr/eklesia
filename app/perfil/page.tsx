@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Menu, Grid3x3, CalendarCheck, CalendarDays, ChevronRight, DoorOpen, HandHeart, Pencil, ShieldCheck, KeyRound, Shield, LogOut, Camera, CheckCircle2 } from "lucide-react";
+import { Sparkles, Menu, Grid3x3, CalendarCheck, CalendarDays, ChevronRight, DoorOpen, HandHeart, Pencil, ShieldCheck, KeyRound, Shield, LogOut, Camera, CheckCircle2 } from "lucide-react";
 import { sb, msgErro } from "@/lib/supabase";
 import { FUNCOES, NOME_EQUIPE, NOME_FUNCAO, diaCurto, hora, type Funcao } from "@/lib/escala/texto";
 import { useAuth } from "@/lib/auth";
@@ -119,6 +119,17 @@ export default function Perfil() {
           <span className="cresce">
             <b style={{ display: "block" }}>Visitas do evangelismo</b>
             <span className="muted peq">{aguardam == null ? "Quem aceitou receber uma nova visita" : aguardam ? `${aguardam} pessoa${aguardam > 1 ? "s" : ""} aguardando ou com visita marcada` : "Ninguém aguardando visita agora"}</span>
+          </span>
+          <ChevronRight size={18} />
+        </Link>
+      )}
+
+      {isLider && (
+        <Link href="/caminhada/aprovar" className="card linha" style={{ gap: 12, margin: "4px 16px 14px", textDecoration: "none", color: "inherit" }}>
+          <Sparkles size={28} style={{ color: "var(--primaria)", flexShrink: 0 }} />
+          <span className="cresce">
+            <b style={{ display: "block" }}>Caminhada</b>
+            <span className="muted peq">Aprovar etapas e acompanhar o progresso dos membros</span>
           </span>
           <ChevronRight size={18} />
         </Link>

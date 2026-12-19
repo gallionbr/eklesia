@@ -6,7 +6,7 @@ import type { Config } from "./types";
 /** Páginas que podem estar no menu de baixo, com o ícone e as telas que "acendem" cada uma. */
 export const PAGINAS_NAV: Record<string, { rotulo: string; Icone: LucideIcon; grupo: string[]; cheio?: boolean }> = {
   "/inicio": { rotulo: "Início", Icone: Home, grupo: ["/inicio", "/post", "/igreja", "/explorar"], cheio: true },
-  "/participe": { rotulo: "Participe", Icone: Hand, grupo: ["/participe", "/agenda", "/oracao", "/biblia"] },
+  "/participe": { rotulo: "Participe", Icone: Hand, grupo: ["/participe", "/agenda", "/oracao", "/biblia", "/caminhada"] },
   "/assistir": { rotulo: "Assistir", Icone: MonitorPlay, grupo: ["/assistir"] },
   "/ofertas": { rotulo: "Doar", Icone: Heart, grupo: ["/ofertas", "/doacoes"], cheio: true },
   "/celulas": { rotulo: "Grupos", Icone: Users, grupo: ["/celulas"] },

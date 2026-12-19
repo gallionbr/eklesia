@@ -2,6 +2,7 @@
 // Cartões do Painel: próximos passos, projetos e ministérios (Início e Participe).
 import { useEffect, useState } from "react";
 import { sb } from "./supabase";
+import { useAuth } from "./auth";
 import { degrade, nomeCurto } from "./igreja";
 import type { Config } from "./types";
 
@@ -41,14 +42,19 @@ let cache: Promise<Cartao[]> | null = null;
 export function limparCartoes() { cache = null; }
 
 /** Cartões ativos (uma busca por sessão do app). */
+/** Páginas só para membros da igreja: o cartão some para visitantes e não membros. */
+const SO_MEMBRO = ["/caminhada"];
+
 export function useCartoes(tipo: TipoCartao): Cartao[] | null {
-  const [lista, setLista] = useState<Cartao[] | null>(null);
+  const { perfil } = useAuth();
+  const membro = !!perfil && (perfil.vinculo === "membro" || perfil.papel === "lider" || perfil.papel === "admin");
+  const [todos, setTodos] = useState<Cartao[] | null>(null);
   useEffect(() => {
     cache ??= Promise.resolve(sb().from("cartoes").select("*").eq("ativo", true).order("ordem").order("criado_em"))
       .then(({ data }) => (data as Cartao[]) || []).catch(() => []);
-    cache.then((todos) => setLista(todos.filter((c) => c.tipo === tipo)));
+    cache.then((t) => setTodos(t.filter((c) => c.tipo === tipo)));
   }, [tipo]);
-  return lista;
+  return todos && todos.filter((c) => membro || !(c.acao === "pagina" && SO_MEMBRO.some((p) => (c.destino || "").startsWith(p))));
 }
 
 export interface TextosParticipe { sub: string; projetos_titulo: string; projetos_sub: string; ministerios_titulo: string; ministerios_sub: string }

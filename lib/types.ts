@@ -55,6 +55,7 @@ export interface Config {
   doacoes?: Partial<import("./doacoes").DoacoesCfg> | null;
   evangelismo?: Partial<import("./evangelismo").EvCfg> | null;
   textos?: import("./textos").TextosCfg | null;
+  trilha?: { intro?: string; faixas?: { intermediario?: number; avancado?: number }; entrada?: Partial<Record<"iniciante" | "intermediario" | "avancado", string>> } | null;
 }
 
 export interface Banner {

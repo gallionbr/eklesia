@@ -12,7 +12,7 @@ import { NOME_TIPO, PARTICIPE_PADRAO, fundoDe, limparCartoes, type Cartao, type 
 import { Campo, Carregando, Folha, Vazio, toast } from "@/components/ui";
 
 const PAGINAS: [string, string][] = [
-  ["/celulas", "PGs (Pequenos Grupos)"], ["/agenda", "Agenda"], ["/oracao", "Pedidos de oração"], ["/biblia", "Bíblia"],
+  ["/caminhada", "Caminhada (cursos)"], ["/celulas", "PGs (Pequenos Grupos)"], ["/agenda", "Agenda"], ["/oracao", "Pedidos de oração"], ["/biblia", "Bíblia"],
   ["/assistir", "Assistir"], ["/ofertas", "Doar"], ["/participe", "Participe"], ["/escala", "Minha escala"],
 ];
 const DOAR: [string, string][] = [

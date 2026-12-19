@@ -539,3 +539,76 @@ html, body { overflow-x: clip; max-width: 100%; }
 /* Ouvir a Bíblia */
 .ouvir { display: flex; gap: 8px; align-items: center; }
 .versiculo-lendo { background: color-mix(in srgb, var(--primaria) 22%, transparent); border-radius: 6px; box-decoration-break: clone; -webkit-box-decoration-break: clone; transition: background .2s; }
+
+/* ───────── Caminhada */
+.caminhada { display: flex; flex-direction: column; gap: 14px; }
+.opcao.ativo { background: color-mix(in srgb, var(--primaria) 16%, transparent); }
+.opcao.ativo b { color: var(--primaria); }
+.cam-placar { display: flex; gap: 14px; align-items: center; padding: 16px 18px; border-radius: 20px; color: #fff;
+  background: radial-gradient(120% 90% at 10% 0%, #ffe0b8 0%, transparent 45%), linear-gradient(160deg, #f39a52, var(--primaria) 55%, #3d1504); }
+.cam-placar > div:first-child { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.cam-xp { font-size: 34px; line-height: 1; letter-spacing: -.02em; }
+.cam-xp small { font-size: 14px; opacity: .8; }
+.cam-barra { display: block; height: 8px; border-radius: 99px; background: rgba(127,127,127,.25); overflow: hidden; }
+.cam-barra i { display: block; height: 100%; border-radius: 99px; background: var(--primaria); transition: width .4s; }
+.cam-placar .cam-barra { background: rgba(255,255,255,.25); }
+.cam-placar .cam-barra i { background: #fff; }
+.cam-medalhas { display: grid; grid-template-columns: repeat(2, 34px); gap: 6px; }
+.cam-medalhas span { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.18); color: rgba(255,255,255,.55); }
+.cam-medalhas span.ok { color: #fff; box-shadow: 0 0 0 2px #fff; }
+.cam-comecar { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; }
+.cam-comecar svg { color: var(--primaria); }
+.cam-nivel { display: flex; flex-direction: column; gap: 4px; }
+.cam-trilha { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; position: relative; }
+.cam-trilha::before { content: ""; position: absolute; left: 27px; top: 28px; bottom: 28px; width: 3px; border-radius: 3px; background: var(--linha); }
+.cam-trilha li { position: relative; padding: 6px 0; }
+.cam-etapa { display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 4px; color: var(--ink); text-decoration: none; border-radius: 18px; }
+a.cam-etapa:active { background: var(--cinza); }
+.cam-etapa > span.cresce { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cam-etapa b { font-size: 17px; }
+.cam-no { position: relative; z-index: 1; flex: none; width: 48px; height: 48px; margin-left: 4px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: var(--cinza); box-shadow: 0 0 0 5px var(--card); }
+.fechada .cam-no { color: var(--ink-2); }
+.fechada .cam-etapa { opacity: .6; }
+.cam-chip { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; padding: 3px 8px; border-radius: 99px; background: var(--cinza); color: var(--ink-2); }
+.cam-chip.ok { background: #dcfce7; color: #166534; }
+.cam-chip.andamento { background: color-mix(in srgb, var(--primaria) 18%, transparent); color: var(--primaria); }
+.cam-chip.espera { background: #fef3c7; color: #92400e; }
+.cam-chip.aviso { background: #fee2e2; color: #991b1b; }
+.cam-chip.aberta { background: #e0f2fe; color: #075985; }
+.cam-mini { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-2); }
+.cam-mini .cam-barra { flex: 1; max-width: 140px; height: 6px; }
+.cam-mini.claro { color: rgba(255,255,255,.9); }
+.cam-mini.claro .cam-barra { background: rgba(255,255,255,.3); }
+.cam-mini.claro .cam-barra i { background: #fff; }
+.cam-obs { font-size: 13px; color: #991b1b; }
+.cam-capa { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 22px 20px; border-radius: 22px; color: #fff; }
+.cam-capa b { font-size: 18px; }
+.cam-aviso { display: flex; align-items: center; gap: 10px; }
+.cam-aviso.espera { background: #fef3c7; color: #78350f; }
+.cam-aviso.aviso { background: #fee2e2; color: #7f1d1d; }
+.cam-aviso.ok { background: #dcfce7; color: #14532d; }
+.cam-aulas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-radius: 18px; background: var(--cinza); overflow: hidden; }
+.cam-aulas li + li { border-top: 1px solid var(--linha); }
+.cam-aula { display: flex; align-items: center; gap: 12px; padding: 14px 16px; color: var(--ink); text-decoration: none; }
+.cam-aula > span { display: flex; flex-direction: column; }
+.cam-aula.proxima { background: color-mix(in srgb, var(--primaria) 10%, transparent); }
+.cam-video { position: relative; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; background: #000; }
+.cam-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.texto-aula { font-size: 17px; line-height: 1.6; }
+.texto-aula h2 { font-size: 22px; margin: 18px 0 8px; }
+.texto-aula h3 { font-size: 18px; margin: 16px 0 6px; }
+.texto-aula p { margin: 0 0 12px; }
+.texto-aula ul { margin: 0 0 12px; padding-left: 22px; }
+.texto-aula blockquote { margin: 0 0 12px; padding: 10px 14px; border-left: 4px solid var(--primaria); background: var(--cinza); border-radius: 0 12px 12px 0; font-style: italic; }
+.texto-aula a { color: var(--primaria); }
+.cam-feita { display: inline-flex; align-items: center; gap: 6px; color: #16a34a; font-weight: 600; }
+.cam-festa { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; pointer-events: none; z-index: 50; color: var(--primaria); animation: cam-festa 1.6s ease-out forwards; }
+.cam-festa b { font-size: 32px; }
+@keyframes cam-festa { 0% { opacity: 0; transform: scale(.6); } 20% { opacity: 1; transform: scale(1.1); } 70% { opacity: 1; transform: scale(1) translateY(-10px); } 100% { opacity: 0; transform: translateY(-60px); } }
+@media (prefers-color-scheme: dark) {
+  .cam-chip.ok, .cam-aviso.ok { background: #14532d; color: #dcfce7; }
+  .cam-chip.espera, .cam-aviso.espera { background: #78350f; color: #fef3c7; }
+  .cam-chip.aviso, .cam-aviso.aviso { background: #7f1d1d; color: #fee2e2; }
+  .cam-chip.aberta { background: #075985; color: #e0f2fe; }
+  .cam-obs { color: #fca5a5; }
+}

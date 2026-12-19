@@ -13,7 +13,7 @@ import { PAGINAS_NAV, itemAtivo, navDe, textoDe } from "@/lib/textos";
 // Telas sem navegação do app (abertas a todos).
 const PUBLICAS = ["/entrar", "/privacidade", "/termos", "/evangelismo"];
 // Área de membro: exige conta. Todo o resto do app é aberto para visitantes.
-const SO_MEMBROS = ["/perfil", "/escala", "/visitas", "/admin", "/criar", "/doacoes", "/evangelismo/fichas"];
+const SO_MEMBROS = ["/caminhada", "/perfil", "/escala", "/visitas", "/admin", "/criar", "/doacoes", "/evangelismo/fichas"];
 const soMembros = (p: string) => SO_MEMBROS.some((x) => p === x || p.startsWith(x + "/"));
 export default function AppShell({ children }: { children: ReactNode }) {
   const { carregando, session, perfil, isLider, config } = useAuth();
