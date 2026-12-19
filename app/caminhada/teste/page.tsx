@@ -61,7 +61,7 @@ export default function Teste() {
           <ShieldCheck size={22} style={{ flexShrink: 0 }} />
           <span><b>Seja sincero.</b> Para o teste mostrar de verdade o que você já sabe, responda só com o que está na sua memória: <b>não pesquise no Google, na Bíblia, em IA (como o ChatGPT) nem pergunte a ninguém</b>. Se não souber, toque em “Não sei”. Começar do lugar certo é o que vai fazer você crescer mais.</span>
         </div>
-        {perguntas.length > 0 && <button className="btn bloco" onClick={() => setI(0)}>Entendi, começar o teste</button>}
+        {perguntas.length > 0 && <button className="btn bloco" onClick={() => setI(0)}>Entendi. Começar o teste</button>}
         <button className="btn sec bloco" disabled={enviando} onClick={() => { if (confirm("Começar do início, sem fazer o teste?")) enviar(null); }}>
           Nunca li a Bíblia: quero começar do início
         </button>
