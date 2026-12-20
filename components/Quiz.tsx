@@ -2,10 +2,10 @@
 // Quiz do dia: placar com a foto de perfil (pontos, sequência e acertos) e as 5 perguntas de hoje.
 import Link from "next/link";
 import { useState } from "react";
-import { BookOpen, Check, Flame, Sparkles, Star, Trophy, X } from "lucide-react";
+import { BookOpen, Check, Crown, Flame, Sparkles, Star, Trophy, X } from "lucide-react";
 import { sb, msgErro } from "@/lib/supabase";
 import { semConta, useAuth } from "@/lib/auth";
-import { NOME_NIVEL_QUIZ, XP_QUIZ, linkVersiculo, useQuizDoDia, useResumoQuiz, type QuestaoDia, type ResumoQuiz } from "@/lib/quiz";
+import { NOME_NIVEL_QUIZ, XP_QUIZ, linkVersiculo, nomeCurtoJogador, useQuizDoDia, useRankingQuiz, useResumoQuiz, type PeriodoRanking, type QuestaoDia, type ResumoQuiz } from "@/lib/quiz";
 import Avatar from "@/components/Avatar";
 import { Carregando, Vazio, toast } from "@/components/ui";
 
@@ -34,6 +34,7 @@ export default function QuizDoDia() {
   const { lista, setLista, erro } = useQuizDoDia();
   const [escolhendo, setEscolhendo] = useState(false);
   const [vendo, setVendo] = useState<number | null>(null);   // índice da pergunta aberta
+  const [rodada, setRodada] = useState(0);
 
   if (!session) return (
     <section className="card cam-comecar">
@@ -62,7 +63,7 @@ export default function QuizDoDia() {
     setLista(lista!.map((x) => (x.id === q.id ? { ...x, ...r } : x)));
     setVendo(lista!.indexOf(q));
     if (r.acertou) toast(`Acertou! +${XP_QUIZ} pontos`);
-    recarregar();
+    recarregar(); setRodada((x) => x + 1);
   }
 
   const q = i >= 0 ? lista[i] : null;
@@ -116,7 +117,57 @@ export default function QuizDoDia() {
           <span className="muted peq">Toque nas bolinhas acima para rever as respostas.</span>
         </section>
       )}
+      <RankingQuiz rodada={rodada} />
     </div>
+  );
+}
+
+/** Ranking: pódio com as fotos dos 3 primeiros e a lista até o 10º. */
+export function RankingQuiz({ rodada = 0 }: { rodada?: number }) {
+  const [periodo, setPeriodo] = useState<PeriodoRanking>("mes");
+  const lista = useRankingQuiz(periodo, rodada);
+  const podio = (lista || []).filter((j) => j.pos <= 3).slice(0, 3);
+  const resto = (lista || []).filter((j) => !podio.includes(j));
+  const ordem = [podio[1], podio[0], podio[2]];   // 2º, 1º, 3º
+  return (
+    <section className="card form quiz-ranking">
+      <div className="linha" style={{ justifyContent: "space-between", gap: 8 }}>
+        <h2 style={{ fontSize: 18, display: "flex", alignItems: "center", gap: 8 }}><Trophy size={20} /> Quem mais pontuou</h2>
+      </div>
+      <div className="abas peq-abas">
+        <button type="button" className={`aba ${periodo === "mes" ? "ativa" : ""}`} onClick={() => setPeriodo("mes")}>Este mês</button>
+        <button type="button" className={`aba ${periodo === "geral" ? "ativa" : ""}`} onClick={() => setPeriodo("geral")}>Geral</button>
+      </div>
+      {!lista ? <Carregando /> : !lista.length ? (
+        <Vazio>Ninguém pontuou {periodo === "mes" ? "este mês" : "ainda"}. Seja o primeiro!</Vazio>
+      ) : (
+        <>
+          <div className="quiz-podio">
+            {ordem.map((j, k) => j ? (
+              <div key={j.user_id} className={`quiz-degrau d${j.pos} ${j.eu ? "eu" : ""}`}>
+                {j.pos === 1 && <Crown size={22} className="quiz-coroa" />}
+                <Avatar src={j.avatar_url} nome={j.nome} tam={j.pos === 1 ? 78 : 62} anel />
+                <b className="quiz-degrau-nome">{j.eu ? "Você" : nomeCurtoJogador(j.nome).split(" ")[0]}</b>
+                <span className="quiz-degrau-pts">{j.acertos * XP_QUIZ} pts</span>
+                <span className="quiz-degrau-pos">{j.pos}º</span>
+              </div>
+            ) : <div key={k} />)}
+          </div>
+          {!!resto.length && (
+            <ol className="quiz-lista">
+              {resto.map((j) => (
+                <li key={j.user_id} className={j.eu ? "eu" : ""}>
+                  <span className="quiz-lista-pos">{j.pos}º</span>
+                  <Avatar src={j.avatar_url} nome={j.nome} tam={38} />
+                  <span className="cresce quiz-lista-nome">{j.eu ? "Você" : nomeCurtoJogador(j.nome)}</span>
+                  <b>{j.acertos * XP_QUIZ} pts</b>
+                </li>
+              ))}
+            </ol>
+          )}
+        </>
+      )}
+    </section>
   );
 }
 
@@ -125,10 +176,17 @@ export function CartaoQuiz() {
   const { session } = useAuth();
   const { resumo } = useResumoQuiz();
   const feito = (resumo?.hoje || 0) >= 5;
+  const top = (useRankingQuiz("mes") || []).filter((j) => j.pos <= 3).slice(0, 3);
   return (
     <Link href="/biblia#quiz" className="card quiz-cartao" onClick={(e) => { if (!session) { e.preventDefault(); semConta("para jogar o Quiz do dia"); } }}>
       {session ? <PlacarQuiz resumo={resumo} compacto /> : (
         <div className="linha" style={{ gap: 10 }}><Trophy size={30} style={{ color: "var(--primaria)" }} /><b>Teste seu conhecimento da Bíblia</b></div>
+      )}
+      {!!top.length && (
+        <div className="quiz-top">
+          <div className="quiz-top-fotos">{top.map((j) => <Avatar key={j.user_id} src={j.avatar_url} nome={j.nome} tam={34} />)}</div>
+          <span className="peq"><Crown size={14} /> Líderes do mês: <b>{top.map((j) => (j.eu ? "você" : nomeCurtoJogador(j.nome).split(" ")[0])).join(", ")}</b></span>
+        </div>
       )}
       <span className="quiz-cartao-acao">
         {feito ? <>Quiz de hoje feito: {resumo?.hoje_acertos}/5 ✓</> : resumo?.hoje ? <>Continuar o quiz ({resumo.hoje}/5)</> : <>Jogar o quiz de hoje · 5 perguntas</>}

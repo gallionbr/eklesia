@@ -42,3 +42,23 @@ export function useQuizDoDia() {
   useEffect(() => { carregar(); }, [carregar]);
   return { lista, setLista, erro };
 }
+
+export interface Jogador { pos: number; user_id: string; nome: string | null; avatar_url: string | null; acertos: number; eu: boolean }
+export type PeriodoRanking = "mes" | "geral";
+
+/** Os 10 que mais pontuaram (e a própria pessoa, se estiver fora deles). */
+export function useRankingQuiz(periodo: PeriodoRanking, chave = 0) {
+  const { session } = useAuth();
+  const [lista, setLista] = useState<Jogador[] | null>(null);
+  useEffect(() => {
+    if (!session) { setLista(null); return; }
+    sb().rpc("quiz_ranking", { periodo }).then(({ data }) => setLista((data as Jogador[]) || []));
+  }, [session, periodo, chave]);
+  return lista;
+}
+
+/** "Maria Clara Souza" → "Maria Clara S." */
+export function nomeCurtoJogador(nome: string | null) {
+  const p = (nome || "Membro").trim().split(/\s+/);
+  return p.length > 2 ? `${p[0]} ${p[1]} ${p[p.length - 1][0]}.` : p.join(" ");
+}
