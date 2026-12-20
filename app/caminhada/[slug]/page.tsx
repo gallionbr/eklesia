@@ -8,7 +8,7 @@ import { sb, msgErro } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { icone } from "@/lib/icones";
 import { degrade, nomeCurto } from "@/lib/igreja";
-import { estadoEtapa } from "@/lib/caminhada";
+import { agruparAulas, estadoEtapa } from "@/lib/caminhada";
 import { avisarLideres, useCaminhada } from "@/lib/useCaminhada";
 import { baixarCertificado } from "@/lib/certificado";
 import { Carregando, Topo, Vazio, toast } from "@/components/ui";
@@ -29,6 +29,8 @@ export default function EtapaPagina() {
   const feitas = aulas.filter((a) => d.feitas.has(a.id)).length;
   const I = icone(e.icone);
   const proxima = aulas.find((a) => !d.feitas.has(a.id));
+  const grupos = agruparAulas(aulas, d.modulos.filter((m) => m.etapa_id === e.id)).filter((g) => g.aulas.length);
+  const numero = (id: string) => aulas.findIndex((a) => a.id === id) + 1;
 
   async function reenviar() {
     setOcupado(true);
@@ -72,20 +74,37 @@ export default function EtapaPagina() {
           {p.status === "opcional" && <section className="card cam-aviso"><span>Esta etapa vem antes da sugerida para você. Ela está aberta: faça se quiser revisar ou aprofundar.</span></section>}
 
           {!aulas.length ? <Vazio>As aulas desta etapa ainda estão sendo preparadas.</Vazio> : (
-            <ol className="cam-aulas">
-              {aulas.map((a, k) => {
-                const ok = d.feitas.has(a.id);
-                return (
-                  <li key={a.id}>
-                    <Link href={`/caminhada/aula/${a.id}`} className={`cam-aula ${a.id === proxima?.id ? "proxima" : ""}`}>
-                      {ok ? <CheckCircle2 size={22} color={e.cor} /> : <Circle size={22} className="muted" />}
-                      <span className="cresce"><span className="muted peq">Aula {k + 1}{a.minutos ? ` · ${a.minutos} min` : ""}</span><b>{a.titulo}</b></span>
-                      <ChevronRight size={18} aria-hidden />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ol>
+            grupos.map((g, gi) => {
+              const feitasMod = g.aulas.filter((a) => d.feitas.has(a.id)).length;
+              return (
+                <section key={g.modulo?.id || "soltas"} className="cam-modulo">
+                  {g.modulo && (
+                    <header className="cam-modulo-topo">
+                      <span className="cam-modulo-num" style={{ background: degrade(e.cor) }}>{gi + (grupos[0].modulo ? 1 : 0)}</span>
+                      <span className="cresce">
+                        <span className="muted peq">Módulo {gi + (grupos[0].modulo ? 1 : 0)} · {feitasMod}/{g.aulas.length} aula{g.aulas.length === 1 ? "" : "s"}{feitasMod === g.aulas.length ? " ✓" : ""}</span>
+                        <b>{g.modulo.titulo}</b>
+                        {g.modulo.descricao && <span className="muted peq quebra">{g.modulo.descricao}</span>}
+                      </span>
+                    </header>
+                  )}
+                  <ol className="cam-aulas">
+                    {g.aulas.map((a) => {
+                      const ok = d.feitas.has(a.id);
+                      return (
+                        <li key={a.id}>
+                          <Link href={`/caminhada/aula/${a.id}`} className={`cam-aula ${a.id === proxima?.id ? "proxima" : ""}`}>
+                            {ok ? <CheckCircle2 size={22} color={e.cor} /> : <Circle size={22} className="muted" />}
+                            <span className="cresce"><span className="muted peq">Aula {numero(a.id)}{a.minutos ? ` · ${a.minutos} min` : ""}</span><b>{a.titulo}</b></span>
+                            <ChevronRight size={18} aria-hidden />
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </section>
+              );
+            })
           )}
           {proxima && p.status !== "aguardando" && <Link href={`/caminhada/aula/${proxima.id}`} className="btn bloco">{feitas ? "Continuar" : "Começar"}: {proxima.titulo}</Link>}
         </>

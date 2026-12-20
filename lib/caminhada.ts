@@ -1,6 +1,7 @@
 // Caminhada: tipos, estados, pontos (XP) e leitura das aulas. Sem dependência de React para testar no Node.
 export interface Etapa { id: string; ordem: number; slug: string; titulo: string; sub: string | null; descricao: string | null; icone: string; cor: string; base: boolean; ativo: boolean }
-export interface Aula { id: string; etapa_id: string; ordem: number; titulo: string; texto: string | null; video_url: string | null; pdf_url: string | null; minutos: number | null; ativo: boolean }
+export interface Modulo { id: string; etapa_id: string; ordem: number; titulo: string; descricao: string | null }
+export interface Aula { id: string; etapa_id: string; modulo_id: string | null; ordem: number; titulo: string; texto: string | null; video_url: string | null; pdf_url: string | null; minutos: number | null; ativo: boolean }
 export type StatusEtapa = "liberada" | "aguardando" | "aprovada" | "refazer" | "opcional";
 export interface Progresso { etapa_id: string; status: StatusEtapa; obs: string | null; decidida_em: string | null; enviada_em: string | null }
 export interface Nivel { nivel: "iniciante" | "intermediario" | "avancado"; acertos: number; total: number; entrada_id: string | null; feito_em: string }
@@ -82,4 +83,21 @@ export function trechos(s: string): Trecho[] {
   }
   if (i < s.length) out.push({ t: "txt", x: s.slice(i) });
   return out;
+}
+
+/** Aulas de um curso agrupadas por módulo: primeiro as sem módulo, depois cada módulo na ordem. */
+export function agruparAulas<A extends Pick<Aula, "modulo_id" | "ordem">, M extends Pick<Modulo, "id" | "ordem">>(aulas: A[], modulos: M[]) {
+  const ord = <T extends { ordem: number }>(l: T[]) => [...l].sort((x, y) => x.ordem - y.ordem);
+  const ids = new Set(modulos.map((m) => m.id));
+  const grupos: { modulo: M | null; aulas: A[] }[] = [];
+  const soltas = ord(aulas.filter((a) => !a.modulo_id || !ids.has(a.modulo_id)));
+  if (soltas.length) grupos.push({ modulo: null, aulas: soltas });
+  for (const m of ord(modulos)) grupos.push({ modulo: m, aulas: ord(aulas.filter((a) => a.modulo_id === m.id)) });
+  return grupos;
+}
+
+/** Ordem em que as aulas são feitas: sem módulo primeiro, depois módulo a módulo. */
+export function ordenarAulas<A extends Pick<Aula, "etapa_id" | "modulo_id" | "ordem">, M extends Pick<Modulo, "id" | "etapa_id" | "ordem">>(aulas: A[], modulos: M[]) {
+  const etapas = [...new Set(aulas.map((a) => a.etapa_id))];
+  return etapas.flatMap((e) => agruparAulas(aulas.filter((a) => a.etapa_id === e), modulos.filter((m) => m.etapa_id === e)).flatMap((g) => g.aulas));
 }

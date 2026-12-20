@@ -30,6 +30,7 @@ export default function AulaPagina() {
   const lista = d.aulas.filter((a) => a.etapa_id === aula.etapa_id);
   const k = lista.findIndex((a) => a.id === aula.id);
   const prox = lista[k + 1];
+  const modulo = d.modulos.find((m) => m.id === aula.modulo_id);
   const feita = d.feitas.has(aula.id);
   const yt = idYoutube(aula.video_url);
 
@@ -50,7 +51,7 @@ export default function AulaPagina() {
 
   return (
     <main className="pagina caminhada">
-      <Topo titulo={aula.titulo} sub={etapa ? `${etapa.titulo} · aula ${k + 1} de ${lista.length}` : undefined} voltar />
+      <Topo titulo={aula.titulo} sub={etapa ? `${modulo ? modulo.titulo : etapa.titulo} · aula ${k + 1} de ${lista.length}` : undefined} voltar />
       {!p ? <Vazio>Esta etapa ainda não está aberta para você.</Vazio> : (
         <>
           {yt && (

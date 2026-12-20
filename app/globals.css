@@ -691,3 +691,12 @@ a.cam-etapa:active { background: var(--cinza); }
 .quiz-top-fotos > * { box-shadow: 0 0 0 2px var(--card); border-radius: 50%; }
 .quiz-top .peq { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; min-width: 0; }
 .quiz-top svg { color: #f5b301; }
+
+/* Caminhada: módulos */
+.cam-modulo { display: flex; flex-direction: column; gap: 8px; }
+.cam-modulo + .cam-modulo { margin-top: 10px; }
+.cam-modulo-topo { display: flex; gap: 12px; align-items: flex-start; padding: 4px 2px; }
+.cam-modulo-topo b { display: block; font-size: 17px; }
+.cam-modulo-topo .quebra { display: block; margin-top: 2px; }
+.cam-modulo-num { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-weight: 800; }
+.adm-modulo { display: flex; flex-direction: column; gap: 4px; }

@@ -1,14 +1,14 @@
 "use client";
 // Painel → Caminhada: aprovações, etapas e aulas, e o teste de nível bíblico.
 import { useCallback, useEffect, useState } from "react";
-import { ArrowDown, ArrowUp, Eye, EyeOff, FileText, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, FileText, FolderPlus, Layers, Plus, Trash2 } from "lucide-react";
 import { sb, msgErro } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { enviarPdf } from "@/lib/midia";
 import { degrade } from "@/lib/igreja";
 import { ICONES, icone } from "@/lib/icones";
 import { semAcento } from "@/lib/conteudo";
-import { NOME_NIVEL, idYoutube, type Aula, type Etapa } from "@/lib/caminhada";
+import { NOME_NIVEL, agruparAulas, idYoutube, ordenarAulas, type Aula, type Etapa, type Modulo } from "@/lib/caminhada";
 import { Campo, Carregando, Folha, Vazio, toast } from "@/components/ui";
 import Aprovacoes from "@/components/caminhada/Aprovacoes";
 import TextoAula from "@/components/TextoAula";
@@ -48,13 +48,16 @@ async function trocarOrdem<T extends { id: string }>(tabela: string, lista: T[],
 function Etapas() {
   const [etapas, setEtapas] = useState<Etapa[] | null>(null);
   const [aulas, setAulas] = useState<Aula[]>([]);
+  const [modulos, setModulos] = useState<Modulo[]>([]);
   const [aberta, setAberta] = useState<string | null>(null);
+  const [editM, setEditM] = useState<Partial<Modulo> | null>(null);
   const [editE, setEditE] = useState<Partial<Etapa> | null>(null);
   const [editA, setEditA] = useState<Partial<Aula> | null>(null);
   const carregar = useCallback(async () => {
-    const [e, a] = await Promise.all([sb().from("trilha_etapas").select("*").order("ordem"), sb().from("trilha_aulas").select("*").order("ordem").order("criado_em")]);
+    const [e, a, m] = await Promise.all([sb().from("trilha_etapas").select("*").order("ordem"), sb().from("trilha_aulas").select("*").order("ordem").order("criado_em"), sb().from("trilha_modulos").select("*").order("ordem").order("criado_em")]);
     setEtapas((e.data as Etapa[]) || []);
     setAulas((a.data as Aula[]) || []);
+    setModulos((m.data as Modulo[]) || []);
   }, []);
   useEffect(() => { carregar(); }, [carregar]);
   if (!etapas) return <Carregando />;
@@ -62,6 +65,12 @@ function Etapas() {
   async function apagarAula(a: Aula) {
     if (!confirm(`Apagar a aula "${a.titulo}"? O progresso das pessoas nela também some.`)) return;
     const { error } = await sb().from("trilha_aulas").delete().eq("id", a.id);
+    if (error) return toast(msgErro(error));
+    carregar();
+  }
+  async function apagarModulo(m: Modulo, n: number) {
+    if (!confirm(`Apagar o módulo "${m.titulo}"?${n ? ` As ${n} aula${n === 1 ? "" : "s"} dele não são apagadas: ficam sem módulo.` : ""}`)) return;
+    const { error } = await sb().from("trilha_modulos").delete().eq("id", m.id);
     if (error) return toast(msgErro(error));
     carregar();
   }
@@ -79,13 +88,16 @@ function Etapas() {
         {etapas.map((e, i) => {
           const I = icone(e.icone);
           const da = aulas.filter((a) => a.etapa_id === e.id);
+          const dm = modulos.filter((m) => m.etapa_id === e.id).sort((x, y) => x.ordem - y.ordem);
+          const grupos = agruparAulas(da, dm);
+          const ordem = ordenarAulas(da, dm);
           return (
             <div key={e.id} className="card" style={{ padding: 10, display: "flex", flexDirection: "column", gap: 8, opacity: e.ativo ? 1 : 0.55 }}>
               <div className="linha" style={{ gap: 10 }}>
                 <span style={{ width: 40, height: 40, borderRadius: 12, display: "grid", placeItems: "center", color: "#fff", background: degrade(e.cor), flex: "none" }}><I size={20} /></span>
                 <button type="button" className="cresce" style={{ textAlign: "left", background: "none", border: 0, padding: 0, color: "inherit", cursor: "pointer" }} onClick={() => setAberta(aberta === e.id ? null : e.id)}>
                   <b style={{ display: "block" }}>{e.titulo}</b>
-                  <span className="muted peq">{e.base ? "Obrigatória · " : ""}{da.length} aula{da.length === 1 ? "" : "s"}{e.ativo ? "" : " · escondida"} · {aberta === e.id ? "fechar" : "ver aulas"}</span>
+                  <span className="muted peq">{e.base ? "Obrigatória · " : ""}{dm.length ? `${dm.length} módulo${dm.length === 1 ? "" : "s"} · ` : ""}{da.length} aula{da.length === 1 ? "" : "s"}{e.ativo ? "" : " · escondida"} · {aberta === e.id ? "fechar" : "ver módulos e aulas"}</span>
                 </button>
               </div>
               <div className="linha" style={{ gap: 6, justifyContent: "flex-end", flexWrap: "wrap" }}>
@@ -95,21 +107,48 @@ function Etapas() {
                 <button className="btn sec peq" aria-label={e.ativo ? "Esconder" : "Mostrar"} onClick={() => alternar("trilha_etapas", e.id, e.ativo)}>{e.ativo ? <Eye size={14} /> : <EyeOff size={14} />}</button>
               </div>
               {aberta === e.id && (
-                <div style={{ display: "flex", flexDirection: "column", gap: 6, paddingTop: 6, borderTop: "1px solid var(--linha)" }}>
-                  {!da.length && <span className="muted peq">Nenhuma aula ainda.</span>}
-                  {da.map((a, k) => (
-                    <div key={a.id} className="linha" style={{ gap: 6, opacity: a.ativo ? 1 : 0.55 }}>
-                      <button type="button" className="cresce" style={{ textAlign: "left", background: "none", border: 0, padding: "6px 0", color: "inherit", cursor: "pointer", minWidth: 0 }} onClick={() => setEditA(a)}>
-                        <span className="muted peq">Aula {k + 1}{a.video_url ? " · vídeo" : ""}{a.pdf_url ? " · PDF" : ""}{a.ativo ? "" : " · escondida"}</span>
-                        <b style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.titulo}</b>
-                      </button>
-                      <button className="btn sec peq" aria-label="Subir" disabled={k === 0} onClick={async () => { await trocarOrdem("trilha_aulas", da, k, -1); carregar(); }}><ArrowUp size={14} /></button>
-                      <button className="btn sec peq" aria-label="Descer" disabled={k === da.length - 1} onClick={async () => { await trocarOrdem("trilha_aulas", da, k, 1); carregar(); }}><ArrowDown size={14} /></button>
-                      <button className="btn sec peq" aria-label={a.ativo ? "Esconder" : "Mostrar"} onClick={() => alternar("trilha_aulas", a.id, a.ativo)}>{a.ativo ? <Eye size={14} /> : <EyeOff size={14} />}</button>
-                      <button className="btn sec peq" aria-label="Apagar" onClick={() => apagarAula(a)}><Trash2 size={14} /></button>
-                    </div>
-                  ))}
-                  <button className="btn sec peq" style={{ alignSelf: "flex-start" }} onClick={() => setEditA({ etapa_id: e.id, ativo: true, ordem: da.length })}><Plus size={14} /> Nova aula</button>
+                <div style={{ display: "flex", flexDirection: "column", gap: 10, paddingTop: 8, borderTop: "1px solid var(--linha)" }}>
+                  {!grupos.length && <span className="muted peq">Nenhum módulo nem aula ainda. Comece criando um módulo (ex.: "Módulo 1: Quem somos") e depois as aulas dele.</span>}
+                  {grupos.map((g, gi) => {
+                    const nMod = dm.findIndex((m) => m.id === g.modulo?.id);
+                    return (
+                      <div key={g.modulo?.id || "soltas"} className={g.modulo ? "adm-modulo" : ""}>
+                        {g.modulo ? (
+                          <div className="linha" style={{ gap: 6 }}>
+                            <Layers size={18} style={{ color: e.cor, flex: "none" }} />
+                            <button type="button" className="cresce" style={{ textAlign: "left", background: "none", border: 0, padding: "4px 0", color: "inherit", cursor: "pointer", minWidth: 0 }} onClick={() => setEditM(g.modulo)}>
+                              <span className="muted peq">Módulo {nMod + 1} · {g.aulas.length} aula{g.aulas.length === 1 ? "" : "s"}</span>
+                              <b style={{ display: "block" }}>{g.modulo.titulo}</b>
+                            </button>
+                            <button className="btn sec peq" aria-label="Subir módulo" disabled={nMod === 0} onClick={async () => { await trocarOrdem("trilha_modulos", dm, nMod, -1); carregar(); }}><ArrowUp size={14} /></button>
+                            <button className="btn sec peq" aria-label="Descer módulo" disabled={nMod === dm.length - 1} onClick={async () => { await trocarOrdem("trilha_modulos", dm, nMod, 1); carregar(); }}><ArrowDown size={14} /></button>
+                            <button className="btn sec peq" aria-label="Apagar módulo" onClick={() => apagarModulo(g.modulo!, g.aulas.length)}><Trash2 size={14} /></button>
+                          </div>
+                        ) : dm.length ? <span className="muted peq"><b>Aulas sem módulo</b> (aparecem antes dos módulos)</span> : null}
+                        <div style={{ display: "flex", flexDirection: "column", gap: 2, paddingLeft: g.modulo ? 12 : 0 }}>
+                          {g.modulo && !g.aulas.length && <span className="muted peq" style={{ padding: "4px 0" }}>Nenhuma aula neste módulo.</span>}
+                          {g.aulas.map((a, k) => (
+                            <div key={a.id} className="linha" style={{ gap: 6, opacity: a.ativo ? 1 : 0.55 }}>
+                              <button type="button" className="cresce" style={{ textAlign: "left", background: "none", border: 0, padding: "6px 0", color: "inherit", cursor: "pointer", minWidth: 0 }} onClick={() => setEditA(a)}>
+                                <span className="muted peq">Aula {ordem.indexOf(a) + 1}{a.video_url ? " · vídeo" : ""}{a.pdf_url ? " · PDF" : ""}{a.ativo ? "" : " · escondida"}</span>
+                                <b style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.titulo}</b>
+                              </button>
+                              <button className="btn sec peq" aria-label="Subir" disabled={k === 0} onClick={async () => { await trocarOrdem("trilha_aulas", g.aulas, k, -1); carregar(); }}><ArrowUp size={14} /></button>
+                              <button className="btn sec peq" aria-label="Descer" disabled={k === g.aulas.length - 1} onClick={async () => { await trocarOrdem("trilha_aulas", g.aulas, k, 1); carregar(); }}><ArrowDown size={14} /></button>
+                              <button className="btn sec peq" aria-label={a.ativo ? "Esconder" : "Mostrar"} onClick={() => alternar("trilha_aulas", a.id, a.ativo)}>{a.ativo ? <Eye size={14} /> : <EyeOff size={14} />}</button>
+                              <button className="btn sec peq" aria-label="Apagar" onClick={() => apagarAula(a)}><Trash2 size={14} /></button>
+                            </div>
+                          ))}
+                          {g.modulo && <button className="btn sec peq" style={{ alignSelf: "flex-start", marginTop: 4 }} onClick={() => setEditA({ etapa_id: e.id, modulo_id: g.modulo!.id, ativo: true, ordem: g.aulas.length })}><Plus size={14} /> Aula neste módulo</button>}
+                        </div>
+                        {gi < grupos.length - 1 && <hr style={{ border: 0, borderTop: "1px dashed var(--linha)", margin: "10px 0 0" }} />}
+                      </div>
+                    );
+                  })}
+                  <div className="linha" style={{ gap: 8, flexWrap: "wrap" }}>
+                    <button className="btn sec peq" onClick={() => setEditM({ etapa_id: e.id, ordem: dm.length })}><FolderPlus size={14} /> Novo módulo</button>
+                    {!dm.length && <button className="btn sec peq" onClick={() => setEditA({ etapa_id: e.id, modulo_id: null, ativo: true, ordem: da.length })}><Plus size={14} /> Nova aula</button>}
+                  </div>
                 </div>
               )}
             </div>
@@ -118,7 +157,8 @@ function Etapas() {
         <button className="btn sec" onClick={() => setEditE({ ativo: true, base: false, icone: "BookOpen", cor: CORES[etapas.length % CORES.length], ordem: etapas.length })}><Plus size={16} /> Nova etapa</button>
       </section>
       <EditarEtapa e={editE} lista={etapas} fechar={() => setEditE(null)} salvo={() => { setEditE(null); carregar(); }} />
-      <EditarAula a={editA} fechar={() => setEditA(null)} salvo={() => { setEditA(null); carregar(); }} />
+      <EditarAula a={editA} modulos={modulos} aulas={aulas} fechar={() => setEditA(null)} salvo={() => { setEditA(null); carregar(); }} />
+      <EditarModulo m={editM} fechar={() => setEditM(null)} salvo={() => { setEditM(null); carregar(); }} />
     </>
   );
 }
@@ -172,7 +212,30 @@ function EditarEtapa({ e, lista, fechar, salvo }: { e: Partial<Etapa> | null; li
   );
 }
 
-function EditarAula({ a, fechar, salvo }: { a: Partial<Aula> | null; fechar: () => void; salvo: () => void }) {
+function EditarModulo({ m, fechar, salvo }: { m: Partial<Modulo> | null; fechar: () => void; salvo: () => void }) {
+  const [f, setF] = useState<Partial<Modulo>>({});
+  useEffect(() => { setF(m || {}); }, [m]);
+  async function salvar(ev: React.FormEvent) {
+    ev.preventDefault();
+    const titulo = f.titulo?.trim();
+    if (!titulo) return toast("Dê um nome ao módulo.");
+    const dados = { titulo, descricao: f.descricao?.trim() || null };
+    const { error } = f.id ? await sb().from("trilha_modulos").update(dados).eq("id", f.id) : await sb().from("trilha_modulos").insert({ ...dados, etapa_id: f.etapa_id, ordem: f.ordem ?? 0 });
+    if (error) return toast(msgErro(error));
+    toast("Módulo salvo"); salvo();
+  }
+  return (
+    <Folha aberta={!!m} fechar={fechar} titulo={f.id ? "Editar módulo" : "Novo módulo"}>
+      <form className="form" onSubmit={salvar}>
+        <Campo rotulo="Nome do módulo"><input value={f.titulo || ""} maxLength={120} onChange={(x) => setF({ ...f, titulo: x.target.value })} placeholder="Ex.: Quem somos" required /></Campo>
+        <Campo rotulo="Descrição (opcional)"><textarea value={f.descricao || ""} maxLength={600} onChange={(x) => setF({ ...f, descricao: x.target.value })} placeholder="O que a pessoa vai aprender neste módulo" style={{ minHeight: 80 }} /></Campo>
+        <button className="btn bloco">Salvar módulo</button>
+      </form>
+    </Folha>
+  );
+}
+
+function EditarAula({ a, modulos, aulas, fechar, salvo }: { a: Partial<Aula> | null; modulos: Modulo[]; aulas: Aula[]; fechar: () => void; salvo: () => void }) {
   const [f, setF] = useState<Partial<Aula>>({});
   const [ver, setVer] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -192,8 +255,13 @@ function EditarAula({ a, fechar, salvo }: { a: Partial<Aula> | null; fechar: () 
     if (!titulo) return toast("Dê um título.");
     const video = f.video_url?.trim() || null;
     if (video && !idYoutube(video)) return toast("O vídeo precisa ser um link do YouTube.");
-    const dados = { etapa_id: f.etapa_id, titulo, texto: f.texto?.trim() || null, video_url: video, pdf_url: f.pdf_url || null, minutos: f.minutos ? Number(f.minutos) : null, ativo: f.ativo ?? true };
-    const { error } = f.id ? await sb().from("trilha_aulas").update(dados).eq("id", f.id) : await sb().from("trilha_aulas").insert({ ...dados, ordem: f.ordem ?? 0 });
+    const modulo_id = f.modulo_id || null;
+    // Mudou de módulo: vai para o fim do novo.
+    const ordem = f.id && modulo_id !== (a?.modulo_id || null)
+      ? aulas.filter((x) => x.etapa_id === f.etapa_id && (x.modulo_id || null) === modulo_id).length
+      : f.ordem ?? 0;
+    const dados = { etapa_id: f.etapa_id, modulo_id, ordem, titulo, texto: f.texto?.trim() || null, video_url: video, pdf_url: f.pdf_url || null, minutos: f.minutos ? Number(f.minutos) : null, ativo: f.ativo ?? true };
+    const { error } = f.id ? await sb().from("trilha_aulas").update(dados).eq("id", f.id) : await sb().from("trilha_aulas").insert(dados);
     if (error) return toast(msgErro(error));
     toast("Aula salva"); salvo();
   }
@@ -201,6 +269,14 @@ function EditarAula({ a, fechar, salvo }: { a: Partial<Aula> | null; fechar: () 
     <Folha aberta={!!a} fechar={fechar} titulo={f.id ? "Editar aula" : "Nova aula"}>
       <form className="form" onSubmit={salvar}>
         <Campo rotulo="Título da aula"><input value={f.titulo || ""} maxLength={120} onChange={(x) => setF({ ...f, titulo: x.target.value })} required /></Campo>
+        {modulos.some((m) => m.etapa_id === f.etapa_id) && (
+          <Campo rotulo="Módulo">
+            <select value={f.modulo_id || ""} onChange={(x) => setF({ ...f, modulo_id: x.target.value || null })}>
+              <option value="">Sem módulo</option>
+              {modulos.filter((m) => m.etapa_id === f.etapa_id).sort((x, y) => x.ordem - y.ordem).map((m, i) => <option key={m.id} value={m.id}>Módulo {i + 1}: {m.titulo}</option>)}
+            </select>
+          </Campo>
+        )}
         <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 10 }}>
           <Campo rotulo="Vídeo do YouTube (opcional)"><input value={f.video_url || ""} onChange={(x) => setF({ ...f, video_url: x.target.value })} placeholder="https://youtu.be/…" /></Campo>
           <Campo rotulo="Minutos"><input type="number" min={1} max={600} value={f.minutos ?? ""} onChange={(x) => setF({ ...f, minutos: x.target.value ? Number(x.target.value) : null })} /></Campo>
