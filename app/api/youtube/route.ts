@@ -77,6 +77,7 @@ export async function GET() {
         descricao: descricao.slice(0, 400),
         views: Number(e.match(/<media:statistics views="(\d+)"/)?.[1] || 0),
         tipo: classificar(titulo, descricao, painel.tipos),
+        vertical: e.includes("/shorts/"),
       };
     }).filter((v) => v.id);
     const db = dbServico();

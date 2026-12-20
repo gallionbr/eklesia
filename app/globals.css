@@ -616,6 +616,9 @@ a.cam-etapa:active { background: var(--cinza); }
 /* ───────── Destaque estilo stories */
 .hero-stories { position: relative; user-select: none; -webkit-user-select: none; touch-action: pan-y; -webkit-touch-callout: none; }
 .hero-stories .hero img { pointer-events: none; animation: stories-entra .35s ease-out; }
+/* Shorts: a capa do YouTube é 16:9 com o quadro vertical (9:16) no meio e laterais desfocadas.
+   Amplia até o quadro vertical ocupar toda a largura do banner. */
+.hero-stories .hero img.capa-vertical { inset: auto; left: 50%; top: 50%; width: calc(100% * 256 / 81); height: auto; max-width: none; object-fit: fill; transform: translate(-50%, -50%); animation: none; }
 @keyframes stories-entra { from { opacity: .4; transform: scale(1.03); } to { opacity: 1; transform: none; } }
 .hero-veu.topo { background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 22%); }
 .stories-barras { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; gap: 3px; z-index: 2; }

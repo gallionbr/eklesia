@@ -8,7 +8,7 @@ import { Pause, Play, Radio } from "lucide-react";
 import { capaGrande, capaMedia, type Video } from "@/lib/youtube";
 import type { Banner } from "@/lib/types";
 
-interface Slide { id: string | null; titulo: string; rotulo: string; aoVivo?: boolean; href: string; imagem?: string; botao?: string | null; externo?: boolean; quando?: string }
+interface Slide { id: string | null; vertical?: boolean; titulo: string; rotulo: string; aoVivo?: boolean; href: string; imagem?: string; botao?: string | null; externo?: boolean; quando?: string }
 
 const DURACAO = 6000;
 
@@ -33,7 +33,7 @@ export default function HeroCarrossel({ videos, aoVivo, reserva, capa, banners =
       id: null, titulo: b.titulo || "", rotulo: b.rotulo || "", imagem: b.imagem_url, botao: b.botao,
       href: b.link || "#", externo: !!b.link && /^https?:/.test(b.link),
     })),
-    ...sermoes.map((v, i) => ({ id: v.id, titulo: v.titulo, rotulo: i === 0 ? "Mais recente" : tipos[v.tipo] || rotulo, href: `/assistir?v=${v.id}`, quando: v.publicado })),
+    ...sermoes.map((v, i) => ({ id: v.id, vertical: v.vertical, titulo: v.titulo, rotulo: i === 0 ? "Mais recente" : tipos[v.tipo] || rotulo, href: `/assistir?v=${v.id}`, quando: v.publicado })),
   ];
   if (!slides.length) slides.push({ id: null, titulo: reserva, rotulo: "Bem-vindo", href: "/assistir" });
   const n = slides.length;
@@ -90,7 +90,7 @@ export default function HeroCarrossel({ videos, aoVivo, reserva, capa, banners =
           <img key={s.imagem} src={s.imagem} alt="" draggable={false} />
         ) : s.id ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={s.id} src={capaGrande(s.id)} alt="" draggable={false} onError={(e) => {
+          <img key={s.id} src={capaGrande(s.id)} alt="" draggable={false} className={s.vertical ? "capa-vertical" : undefined} onError={(e) => {
             const img = e.target as HTMLImageElement;
             if (img.src.includes("hqdefault")) img.style.display = "none"; else img.src = capaMedia(s.id!);
           }} />
