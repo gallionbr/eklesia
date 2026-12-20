@@ -1,16 +1,30 @@
 "use client";
-// Destaque da Início: culto ao vivo, banners do Painel e as últimas mensagens (quantidade e tipos no Painel).
-import { useEffect, useRef, useState } from "react";
+// Destaque da Início no estilo stories: barras de progresso no topo, avança sozinho,
+// toque à direita/esquerda para passar/voltar, segure para pausar, arraste para os lados.
+// Ordem: culto ao vivo, banners do Painel e os vídeos mais recentes do YouTube.
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Play, Radio } from "lucide-react";
+import { Pause, Play, Radio } from "lucide-react";
 import { capaGrande, capaMedia, type Video } from "@/lib/youtube";
 import type { Banner } from "@/lib/types";
 
-interface Slide { id: string | null; titulo: string; rotulo: string; aoVivo?: boolean; href: string; imagem?: string; botao?: string | null; externo?: boolean }
+interface Slide { id: string | null; titulo: string; rotulo: string; aoVivo?: boolean; href: string; imagem?: string; botao?: string | null; externo?: boolean; quando?: string }
 
-export default function HeroCarrossel({ videos, aoVivo, reserva, capa, banners = [], qtdVideos = 3, excluir = ["culto"], rotulo = "Mensagem" }: {
+const DURACAO = 6000;
+
+function haQuanto(iso?: string) {
+  if (!iso) return "";
+  const d = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
+  if (d <= 0) return "hoje";
+  if (d === 1) return "ontem";
+  if (d < 7) return `há ${d} dias`;
+  if (d < 30) return `há ${Math.floor(d / 7)} sem.`;
+  return new Date(iso).toLocaleDateString("pt-BR", { day: "numeric", month: "short" });
+}
+
+export default function HeroCarrossel({ videos, aoVivo, reserva, capa, banners = [], qtdVideos = 12, excluir = [], rotulo = "Mensagem", logo, tipos = {} }: {
   videos: Video[]; aoVivo: string | null; reserva: string; capa?: string | null;
-  banners?: Banner[]; qtdVideos?: number; excluir?: string[]; rotulo?: string;
+  banners?: Banner[]; qtdVideos?: number; excluir?: string[]; rotulo?: string; logo?: string; tipos?: Record<string, string>;
 }) {
   const sermoes = videos.filter((v) => !excluir.includes(v.tipo)).slice(0, qtdVideos);
   const slides: Slide[] = [
@@ -19,76 +33,102 @@ export default function HeroCarrossel({ videos, aoVivo, reserva, capa, banners =
       id: null, titulo: b.titulo || "", rotulo: b.rotulo || "", imagem: b.imagem_url, botao: b.botao,
       href: b.link || "#", externo: !!b.link && /^https?:/.test(b.link),
     })),
-    ...sermoes.map((v, i) => ({ id: v.id, titulo: v.titulo, rotulo: i === 0 ? `${rotulo} mais recente` : rotulo, href: `/assistir?v=${v.id}` })),
+    ...sermoes.map((v, i) => ({ id: v.id, titulo: v.titulo, rotulo: i === 0 ? "Mais recente" : tipos[v.tipo] || rotulo, href: `/assistir?v=${v.id}`, quando: v.publicado })),
   ];
   if (!slides.length) slides.push({ id: null, titulo: reserva, rotulo: "Bem-vindo", href: "/assistir" });
+  const n = slides.length;
 
-  const rolo = useRef<HTMLDivElement>(null);
   const [atual, setAtual] = useState(0);
   const [pausa, setPausa] = useState(false);
+  const toque = useRef<{ x: number; y: number; t: number } | null>(null);
+  const segurando = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const segurou = useRef(false);
 
-  // Marca o slide visível conforme a pessoa arrasta.
+  useEffect(() => { if (atual >= n) setAtual(0); }, [n, atual]);
+  const ir = useCallback((d: number) => setAtual((a) => (a + d + n) % n), [n]);
+
+  // Avança sozinho (a barra do slide atual enche em DURACAO); a pausa congela.
   useEffect(() => {
-    const el = rolo.current;
-    if (!el) return;
-    const f = () => setAtual(Math.round(el.scrollLeft / el.clientWidth));
-    el.addEventListener("scroll", f, { passive: true });
-    return () => el.removeEventListener("scroll", f);
-  }, []);
+    if (n < 2 || pausa) return;
+    const t = setTimeout(() => ir(1), DURACAO);
+    return () => clearTimeout(t);
+  }, [atual, pausa, n, ir]);
 
-  // Passa sozinho a cada 6 s (para enquanto a pessoa toca).
+  // Pré-carrega a próxima capa.
   useEffect(() => {
-    if (slides.length < 2 || pausa) return;
-    const t = setInterval(() => {
-      const el = rolo.current;
-      if (!el) return;
-      const prox = (Math.round(el.scrollLeft / el.clientWidth) + 1) % slides.length;
-      el.scrollTo({ left: prox * el.clientWidth, behavior: "smooth" });
-    }, 6000);
-    return () => clearInterval(t);
-  }, [slides.length, pausa]);
+    const p = slides[(atual + 1) % n];
+    if (p?.id && !p.imagem) { const i = new Image(); i.src = capaGrande(p.id); }
+  }, [atual]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  function inicio(e: React.PointerEvent) {
+    if ((e.target as HTMLElement).closest("a,button")) return;
+    toque.current = { x: e.clientX, y: e.clientY, t: Date.now() };
+    segurou.current = false;
+    segurando.current = setTimeout(() => { segurou.current = true; setPausa(true); }, 220);
+  }
+  function fim(e: React.PointerEvent) {
+    if (segurando.current) clearTimeout(segurando.current);
+    const t = toque.current;
+    toque.current = null;
+    if (!t) return;
+    if (segurou.current) { setPausa(false); return; }
+    const dx = e.clientX - t.x, dy = e.clientY - t.y;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) { ir(dx < 0 ? 1 : -1); return; }
+    if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
+      const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+      ir(e.clientX - r.left < r.width * 0.3 ? -1 : 1);
+    }
+  }
+
+  const s = slides[Math.min(atual, n - 1)];
   return (
-    <div className="hero-carrossel" onTouchStart={() => setPausa(true)} onTouchEnd={() => setTimeout(() => setPausa(false), 4000)}
-      onMouseEnter={() => setPausa(true)} onMouseLeave={() => setPausa(false)}>
-      <div className="hero-rolo" ref={rolo}>
-        {slides.map((s, i) => (
-          <Link key={(s.id || "x") + i} href={s.href} className="hero" aria-label={s.imagem ? s.titulo || "Destaque" : `${s.titulo} — assistir`}
-            target={s.externo ? "_blank" : undefined} rel={s.externo ? "noreferrer" : undefined}>
-            {s.imagem ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={s.imagem} alt="" />
-            ) : s.id ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={capaGrande(s.id)} alt="" onError={(e) => {
-                const img = e.target as HTMLImageElement;
-                if (img.src.includes("hqdefault")) img.style.display = "none"; else img.src = capaMedia(s.id!);
-              }} />
-            ) : capa ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={capa} alt="" />
-            ) : null}
-            {(!s.imagem || s.titulo || s.rotulo || s.botao) && <span className="hero-veu" />}
-            <span className="hero-txt">
-              {s.aoVivo ? <span className="selo-aovivo"><Radio size={14} /> AO VIVO AGORA</span> : s.rotulo ? <span className="hero-rot">{s.rotulo}</span> : null}
-              {s.titulo && <b>{s.titulo}</b>}
-              {s.imagem
-                ? (s.botao && s.href !== "#" ? <span className="hero-btn">{s.botao}</span> : null)
-                : <span className="hero-btn"><Play size={16} fill="currentColor" /> Assistir</span>}
-            </span>
-          </Link>
-        ))}
-      </div>
-      {slides.length > 1 && (
-        <div className="hero-pontos" role="tablist" aria-label="Destaques">
-          {slides.map((s, i) => (
-            <button key={i} role="tab" aria-selected={i === atual} aria-label={`Destaque ${i + 1}`}
-              onClick={() => rolo.current?.scrollTo({ left: i * rolo.current.clientWidth, behavior: "smooth" })}>
-              <span className={i === atual ? "on" : ""} />
-            </button>
-          ))}
+    <div className="hero-stories" onPointerDown={inicio} onPointerUp={fim} onPointerCancel={() => { toque.current = null; setPausa(false); }}
+      onContextMenu={(e) => e.preventDefault()}>
+      <div className="hero">
+        {s.imagem ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={s.imagem} src={s.imagem} alt="" draggable={false} />
+        ) : s.id ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={s.id} src={capaGrande(s.id)} alt="" draggable={false} onError={(e) => {
+            const img = e.target as HTMLImageElement;
+            if (img.src.includes("hqdefault")) img.style.display = "none"; else img.src = capaMedia(s.id!);
+          }} />
+        ) : capa ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={capa} alt="" draggable={false} />
+        ) : null}
+        <span className="hero-veu topo" />
+        {(!s.imagem || s.titulo || s.rotulo || s.botao) && <span className="hero-veu" />}
+
+        {n > 1 && (
+          <div className="stories-barras" aria-hidden>
+            {slides.map((_, i) => (
+              <span key={i}><i className={i < atual ? "cheia" : i === atual ? `anda${pausa ? " parada" : ""}` : ""}
+                style={i === atual ? { animationDuration: `${DURACAO}ms` } : undefined} key={i === atual ? `a${atual}` : i} /></span>
+            ))}
+          </div>
+        )}
+        <div className="stories-cab">
+          {logo && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={logo} alt="" className="stories-logo" />
+          )}
+          <span className="cresce">{s.aoVivo ? "Ao vivo" : s.rotulo || "Destaque"}{s.quando ? <small> · {haQuanto(s.quando)}</small> : null}</span>
+          {n > 1 && <button type="button" className="stories-pausa" aria-label={pausa ? "Continuar" : "Pausar"} onClick={() => setPausa(!pausa)}>
+            {pausa ? <Play size={16} fill="currentColor" /> : <Pause size={16} fill="currentColor" />}
+          </button>}
         </div>
-      )}
+
+        <span className="hero-txt">
+          {s.aoVivo && <span className="selo-aovivo"><Radio size={14} /> AO VIVO AGORA</span>}
+          {s.titulo && <b>{s.titulo}</b>}
+          {s.imagem
+            ? (s.botao && s.href !== "#" ? <Link className="hero-btn" href={s.href} target={s.externo ? "_blank" : undefined} rel={s.externo ? "noreferrer" : undefined}>{s.botao}</Link> : null)
+            : <Link className="hero-btn" href={s.href}><Play size={16} fill="currentColor" /> Assistir</Link>}
+        </span>
+      </div>
+      {n > 1 && <span className="stories-contador" aria-live="polite">{atual + 1}/{n}</span>}
     </div>
   );
 }

@@ -22,8 +22,8 @@ export function estadoEtapa(p?: Progresso | null): { rotulo: string; tom: "ok" |
 export const podeEstudar = (p?: Progresso | null) => !!p;
 
 export const XP = { aula: 10, etapa: 100, teste: 20 } as const;
-export function pontos(aulasFeitas: number, aprovadas: number, fezTeste: boolean) {
-  return aulasFeitas * XP.aula + aprovadas * XP.etapa + (fezTeste ? XP.teste : 0);
+export function pontos(aulasFeitas: number, aprovadas: number, fezTeste: boolean, acertosQuiz = 0) {
+  return aulasFeitas * XP.aula + aprovadas * XP.etapa + (fezTeste ? XP.teste : 0) + acertosQuiz * 5;
 }
 /** Patamares da caminhada pelos pontos. */
 export const PATAMARES = [

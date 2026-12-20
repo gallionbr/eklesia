@@ -23,7 +23,7 @@ test("canal do YouTube em vários formatos", () => {
 test("seções: completa as que faltam e troca {igreja}", () => {
   const i = inicioCfg({ nome_curto: "Central", inicio: { secoes: [{ id: "visite", titulo: "Venha", visivel: false }] } });
   assert.equal(i.secoes[0].id, "visite");
-  assert.equal(i.secoes.length, 8);
+  assert.equal(i.secoes.length, 9);
   assert.equal(tituloSecao(i.secoes.find((s) => s.id === "projetos")!, { nome_curto: "Central" }), "Projetos da Central");
-  assert.equal(i.destaque.videos, 3);
+  assert.equal(i.destaque.videos, 12);
 });

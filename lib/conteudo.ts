@@ -11,6 +11,7 @@ export const SECOES = {
   agenda: "Esta semana",
   aniversariantes: "Aniversariantes",
   passos: "Seu próximo passo",
+  quiz: "Quiz do dia",
   mensagens: "Mensagens",
   novidades: "Novidades",
   projetos: "Projetos da {igreja}",
@@ -22,6 +23,7 @@ export const DESCRICAO_SECAO: Record<IdSecao, string> = {
   agenda: "Próximos eventos da Agenda",
   aniversariantes: "Aniversariantes da semana (só para quem entrou)",
   passos: "Cartões de próximos passos",
+  quiz: "Seu placar e as 5 perguntas bíblicas do dia",
   mensagens: "Últimos vídeos do YouTube",
   novidades: "Publicações da liderança",
   projetos: "Cartões dos projetos",
@@ -61,8 +63,8 @@ export function inicioCfg(c?: Partial<Config> | null): InicioCfg {
     .map((id) => ({ id, titulo: SECOES[id], visivel: true }));
   return {
     destaque: {
-      videos: Math.max(0, Math.min(6, Number(i.destaque?.videos ?? 3))),
-      excluir: Array.isArray(i.destaque?.excluir) ? i.destaque!.excluir : ["culto"],
+      videos: Math.max(0, Math.min(12, Number(i.destaque?.videos ?? 12))),
+      excluir: Array.isArray(i.destaque?.excluir) ? i.destaque!.excluir : [],
       rotulo: i.destaque?.rotulo || "Mensagem",
     },
     secoes: [...salvas, ...faltam],

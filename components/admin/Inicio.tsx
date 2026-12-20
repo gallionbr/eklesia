@@ -195,7 +195,7 @@ function DestaqueSecoes() {
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
         <Campo rotulo="Quantas mensagens">
           <select value={d.videos} onChange={(e) => setIni({ ...ini, destaque: { ...d, videos: Number(e.target.value) } })}>
-            {[0, 1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n === 0 ? "Nenhuma" : n}</option>)}
+            {[0, 1, 2, 3, 4, 5, 6, 8, 10, 12].map((n) => <option key={n} value={n}>{n === 0 ? "Nenhuma" : n}</option>)}
           </select>
         </Campo>
         <Campo rotulo="Nome no selo"><input value={d.rotulo} maxLength={30} onChange={(e) => setIni({ ...ini, destaque: { ...d, rotulo: e.target.value } })} /></Campo>

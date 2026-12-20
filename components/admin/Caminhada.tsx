@@ -12,9 +12,10 @@ import { NOME_NIVEL, idYoutube, type Aula, type Etapa } from "@/lib/caminhada";
 import { Campo, Carregando, Folha, Vazio, toast } from "@/components/ui";
 import Aprovacoes from "@/components/caminhada/Aprovacoes";
 import TextoAula from "@/components/TextoAula";
+import QuizPerguntas from "@/components/admin/QuizPerguntas";
 
 const CORES = ["#cf5419", "#c47f14", "#2f7350", "#1f7d55", "#2a527c", "#5e3f93", "#b04867", "#444444"];
-type Sub = "aprovar" | "etapas" | "teste" | "professores";
+type Sub = "aprovar" | "etapas" | "teste" | "quiz" | "professores";
 
 export default function CaminhadaAdmin() {
   const { isAdmin } = useAuth();
@@ -22,13 +23,14 @@ export default function CaminhadaAdmin() {
   return (
     <>
       <div className="abas">
-        {([["aprovar", "Aprovações"], ["etapas", "Etapas e aulas"], ["teste", "Teste de nível"], ...(isAdmin ? [["professores", "Professores"]] : [])] as [Sub, string][]).map(([k, r]) => (
+        {([["aprovar", "Aprovações"], ["etapas", "Etapas e aulas"], ["teste", "Teste de nível"], ["quiz", "Quiz do dia"], ...(isAdmin ? [["professores", "Professores"]] : [])] as [Sub, string][]).map(([k, r]) => (
           <button key={k} type="button" className={`aba ${sub === k ? "ativa" : ""}`} onClick={() => setSub(k)}>{r}</button>
         ))}
       </div>
       {sub === "aprovar" && <Aprovacoes />}
       {sub === "etapas" && <Etapas />}
       {sub === "teste" && <Teste />}
+      {sub === "quiz" && <QuizPerguntas />}
       {sub === "professores" && isAdmin && <Professores />}
     </>
   );

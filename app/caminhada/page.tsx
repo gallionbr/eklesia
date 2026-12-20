@@ -10,15 +10,17 @@ import { NOME_NIVEL, estadoEtapa, patamar, pontos } from "@/lib/caminhada";
 import { useCaminhada } from "@/lib/useCaminhada";
 import { Carregando, Topo } from "@/components/ui";
 import SoMembros from "@/components/SoMembros";
+import { useResumoQuiz } from "@/lib/quiz";
 
 export default function Caminhada() {
   const { config } = useAuth();
   const { d, membro } = useCaminhada();
+  const { resumo } = useResumoQuiz();
   if (membro === false) return <SoMembros />;
   if (!d) return <main className="pagina"><Topo titulo="Sua caminhada" voltar /><Carregando /></main>;
 
   const aprovadas = d.etapas.filter((e) => d.progresso[e.id]?.status === "aprovada");
-  const xp = pontos(d.feitas.size, aprovadas.length, !!d.nivel);
+  const xp = pontos(d.feitas.size, aprovadas.length, !!d.nivel, resumo?.acertos || 0);
   const pt = patamar(xp);
   const intro = config?.trilha?.intro;
   const entrada = d.etapas.find((e) => e.id === d.nivel?.entrada_id);

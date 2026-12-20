@@ -7,9 +7,10 @@ import { ChevronRight, MapPin, Play, Radio, Clock } from "lucide-react";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import type { Banner, Evento, Post } from "@/lib/types";
-import { inicioCfg, tituloSecao, type IdSecao } from "@/lib/conteudo";
+import { inicioCfg, tiposVideo, tituloSecao, type IdSecao } from "@/lib/conteudo";
 import { useYoutube, capaGrande, capaMedia } from "@/lib/youtube";
 import { destinoDe, fundoDe, useCartoes } from "@/lib/cartoes";
+import { CartaoQuiz } from "@/components/Quiz";
 import { icone } from "@/lib/icones";
 import BarraTopo from "@/components/BarraTopo";
 import ComoChegar from "@/components/ComoChegar";
@@ -63,6 +64,7 @@ export default function Inicio() {
   const secoes: Record<IdSecao, React.ReactNode> = {
     escala: <ProximaEscala />,
     aniversariantes: session ? <Aniversariantes /> : null,
+    quiz: <section className="faixa"><div className="faixa-tit"><h2>{t("quiz")}</h2></div><div style={{ padding: "0 16px" }}><CartaoQuiz /></div></section>,
     agenda: (
       <>
         {eventos.length > 0 && (
@@ -183,7 +185,8 @@ export default function Inicio() {
 
       <HeroCarrossel videos={yt?.videos || []} aoVivo={yt?.aoVivo || (config?.ao_vivo ? "url" : null)}
         reserva={config?.slogan || `Bem-vindo à ${nomeCurto(config)}`} capa={config?.capas?.igreja}
-        banners={banners} qtdVideos={ini.destaque.videos} excluir={ini.destaque.excluir} rotulo={ini.destaque.rotulo} />
+        banners={banners} qtdVideos={ini.destaque.videos} excluir={ini.destaque.excluir} rotulo={ini.destaque.rotulo} logo={logoDe(config)}
+        tipos={Object.fromEntries(tiposVideo(config).map((t) => [t.id, t.rotulo]))} />
 
       {ini.secoes.filter((x) => x.visivel).map((x) => <Fragment key={x.id}>{secoes[x.id]}</Fragment>)}
     </main>

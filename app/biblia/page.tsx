@@ -9,6 +9,7 @@ import { Carregando, Folha, Topo, toast } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { nomeCurto } from "@/lib/igreja";
 import OuvirBiblia from "@/components/OuvirBiblia";
+import QuizDoDia from "@/components/Quiz";
 import { useTexto } from "@/lib/useTexto";
 
 const CHAVE = "eklesia:biblia";
@@ -16,7 +17,7 @@ const CHAVE = "eklesia:biblia";
 export default function Biblia() {
   const tx = useTexto();
   const { config } = useAuth();
-  const [aba, setAba] = useState<"devocional" | "ler">("devocional");
+  const [aba, setAba] = useState<"devocional" | "ler" | "quiz">("devocional");
   const [devos, setDevos] = useState<Devocional[] | null>(null);
   const [idx, setIdx] = useState(0);
 
@@ -34,6 +35,7 @@ export default function Biblia() {
       if (s) { setLivroI(s.l); setCap(s.c); }
     } catch {}
     if (location.hash === "#ler") setAba("ler");
+    if (location.hash === "#quiz") setAba("quiz");
     // Vindo da busca do topo: ?ref=livro.cap.vers
     const ref = new URLSearchParams(location.search).get("ref")?.split(".").map(Number);
     if (ref && Number.isInteger(ref[0]) && LIVROS[ref[0]]) {
@@ -87,7 +89,10 @@ export default function Biblia() {
       <div className="abas">
         <button className={`aba ${aba === "devocional" ? "ativa" : ""}`} onClick={() => setAba("devocional")}>Devocional</button>
         <button className={`aba ${aba === "ler" ? "ativa" : ""}`} onClick={() => setAba("ler")}>Ler a Bíblia</button>
+        <button className={`aba ${aba === "quiz" ? "ativa" : ""}`} onClick={() => setAba("quiz")}>Quiz do dia</button>
       </div>
+
+      {aba === "quiz" && <QuizDoDia />}
 
       {aba === "devocional" && (
         devos === null ? <Carregando /> : !devo ? (
