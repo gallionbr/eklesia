@@ -23,7 +23,7 @@ export const DESCRICAO_SECAO: Record<IdSecao, string> = {
   agenda: "Próximos eventos da Agenda",
   aniversariantes: "Aniversariantes da semana (só para quem entrou)",
   passos: "Cartões de próximos passos",
-  quiz: "Seu placar e as 5 perguntas bíblicas do dia",
+  quiz: "Seu placar e as 10 perguntas bíblicas do dia",
   mensagens: "Últimos vídeos do YouTube",
   novidades: "Publicações da liderança",
   projetos: "Cartões dos projetos",

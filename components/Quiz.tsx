@@ -1,11 +1,11 @@
 "use client";
-// Quiz do dia: placar com a foto de perfil (pontos, sequência e acertos) e as 5 perguntas de hoje.
+// Quiz do dia: placar com a foto de perfil (pontos, sequência e acertos) e as 10 perguntas de hoje.
 import Link from "next/link";
 import { useState } from "react";
 import { BookOpen, Check, Crown, Flame, Sparkles, Star, Trophy, X } from "lucide-react";
 import { sb, msgErro } from "@/lib/supabase";
 import { semConta, useAuth } from "@/lib/auth";
-import { NOME_NIVEL_QUIZ, XP_QUIZ, linkVersiculo, nomeCurtoJogador, useQuizDoDia, useRankingQuiz, useResumoQuiz, type PeriodoRanking, type QuestaoDia, type ResumoQuiz } from "@/lib/quiz";
+import { NOME_NIVEL_QUIZ, QTD_QUIZ, XP_QUIZ, linkVersiculo, nomeCurtoJogador, useQuizDoDia, useRankingQuiz, useResumoQuiz, type PeriodoRanking, type QuestaoDia, type ResumoQuiz } from "@/lib/quiz";
 import Avatar from "@/components/Avatar";
 import { Carregando, Vazio, toast } from "@/components/ui";
 
@@ -40,7 +40,7 @@ export default function QuizDoDia() {
     <section className="card cam-comecar">
       <Trophy size={36} />
       <h2>Quiz do dia</h2>
-      <p>Cinco perguntas por dia para conhecer mais a Bíblia, somar pontos e manter sua sequência.</p>
+      <p>Dez perguntas por dia para conhecer mais a Bíblia, somar pontos e manter sua sequência.</p>
       <button className="btn bloco" onClick={() => semConta("para jogar o Quiz do dia")}>Entrar para jogar</button>
     </section>
   );
@@ -175,7 +175,7 @@ export function RankingQuiz({ rodada = 0 }: { rodada?: number }) {
 export function CartaoQuiz() {
   const { session } = useAuth();
   const { resumo } = useResumoQuiz();
-  const feito = (resumo?.hoje || 0) >= 5;
+  const feito = (resumo?.hoje || 0) >= QTD_QUIZ;
   const top = (useRankingQuiz("mes") || []).filter((j) => j.pos <= 3).slice(0, 3);
   return (
     <Link href="/biblia#quiz" className="card quiz-cartao" onClick={(e) => { if (!session) { e.preventDefault(); semConta("para jogar o Quiz do dia"); } }}>
@@ -189,7 +189,7 @@ export function CartaoQuiz() {
         </div>
       )}
       <span className="quiz-cartao-acao">
-        {feito ? <>Quiz de hoje feito: {resumo?.hoje_acertos}/5 ✓</> : resumo?.hoje ? <>Continuar o quiz ({resumo.hoje}/5)</> : <>Jogar o quiz de hoje · 5 perguntas</>}
+        {feito ? <>Quiz de hoje feito: {resumo?.hoje_acertos}/{QTD_QUIZ} ✓</> : resumo?.hoje ? <>Continuar o quiz ({resumo.hoje}/{QTD_QUIZ})</> : <>Jogar o quiz de hoje · {QTD_QUIZ} perguntas</>}
       </span>
     </Link>
   );

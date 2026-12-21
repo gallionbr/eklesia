@@ -1,10 +1,11 @@
 "use client";
-// Quiz do dia: 5 perguntas por dia (as mesmas para todos), correção no servidor.
+// Quiz do dia: 10 perguntas por dia (as mesmas para todos), correção no servidor.
 import { useCallback, useEffect, useState } from "react";
 import { sb } from "./supabase";
 import { useAuth } from "./auth";
 
 export const XP_QUIZ = 5;   // pontos por acerto (somam no XP da Caminhada)
+export const QTD_QUIZ = 10; // perguntas por dia (o sorteio fica no banco: privado.quiz_sortear)
 
 export interface QuestaoDia {
   ordem: number; id: string; pergunta: string; opcoes: string[]; nivel: "facil" | "medio" | "dificil";

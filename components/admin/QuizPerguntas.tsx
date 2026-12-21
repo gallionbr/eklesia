@@ -37,9 +37,9 @@ export default function QuizPerguntas() {
     <>
       <section className="card form">
         <h2 style={{ fontSize: 16 }}>Quiz do dia</h2>
-        <p className="muted peq">Todo dia o app sorteia 5 perguntas, as mesmas para toda a igreja: 2 fáceis, 2 médias e 1 difícil, sem repetir as dos últimos 20 dias. Cada acerto vale 5 pontos na Caminhada. A resposta certa só vai para o celular depois que a pessoa responde.</p>
+        <p className="muted peq">Todo dia o app sorteia 10 perguntas, as mesmas para toda a igreja: 4 fáceis, 4 médias e 2 difíceis, sempre as que estão há mais tempo sem cair. Cada acerto vale 5 pontos na Caminhada. A resposta certa só vai para o celular depois que a pessoa responde.</p>
         <p className="peq"><b>Em uso:</b> {cont("facil")} fáceis · {cont("medio")} médias · {cont("dificil")} difíceis</p>
-        {(cont("facil") < 30 || cont("medio") < 30 || cont("dificil") < 15) && <p className="muted peq">Dica: com 30 fáceis, 30 médias e 15 difíceis ou mais, as perguntas demoram mais a se repetir.</p>}
+        {(cont("facil") < 60 || cont("medio") < 60 || cont("dificil") < 30) && <p className="muted peq">Dica: com 60 fáceis, 60 médias e 30 difíceis, cada pergunta volta só depois de uns 15 dias.</p>}
       </section>
 
       <section className="card form">
